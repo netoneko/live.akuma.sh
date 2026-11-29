@@ -4,6 +4,18 @@
 apk, curl) in a browser tab. The kernel is compiled to wasm64 with unkernel's **kwemu** AArch64 CPU linked in;
 the page is an xterm.js terminal on the kernel's console.
 
+## Try Akuma
+
+- In the browser: <https://live.akuma.sh> (Chrome/Edge 133+, Firefox 134+; no network).
+- In a terminal, with real networking (Node 24+):
+
+  ```sh
+  curl -fsSL https://live.akuma.sh/run.sh | sh
+  curl -fsSL https://live.akuma.sh/run.sh | sh -s -- --sh 'apk add jq && jq --version'   # one command
+  ```
+
+  `run.sh` caches the files in `~/.cache/akuma-live` and downloads again only when `version.json` changes.
+
 `public/` is the built site, a plain static directory:
 
 | File | What |
