@@ -20,6 +20,7 @@ the page is an xterm.js terminal on the kernel's console.
 ```sh
 ./build.sh                 # kernel, rootfs, site, notices -> public/
 ./build.sh check           # boot public/ in headless Chrome, run a few commands in the shell
+scripts/serve.py           # serve public/ on http://127.0.0.1:8765/ with the relay at /tcp, /dns
 PROXY=wss://relay.example/tcp ./build.sh site    # point the page at a TCP relay
 PACKAGES="vim git" ./build.sh rootfs notices     # more packages in the root
 ```
@@ -47,7 +48,7 @@ or send a UDP packet, so the page carries each guest connection over a **WebSock
 TCP connection (`host.mjs` `wsNet`), and each DNS query as an HTTP `POST /dns` to the same relay. Without a relay
 (`"proxy": null`, the default) the shell works but `apk add` and `curl` fail with "network unreachable".
 
-So: **a static host alone gives no network; you need to run a relay.** `unkernel/poc/akuma/serve.py` is one
+So: **a static host alone gives no network; you need to run a relay.** `scripts/serve.py` is one
 (`/tcp?host=IP&port=N` WebSocket bridge + `/dns`), but it is an **open TCP relay**: anyone who loads the page — or
 just knows the URL — can make your server connect anywhere. Before exposing one publicly it needs at least:
 
