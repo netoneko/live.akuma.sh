@@ -1,12 +1,12 @@
-// SPDX-License-Identifier: MIT
-// Copyright (C) 2026 unkernel contributors
+// SPDX-License-Identifier: BSD-3-Clause
+// Copyright (c) 2026, Kirill Maksimov
 //
 // Host for a non-Linux kernel on kwemu: instantiates a wasm64 kernel module that links libkwemu.a, hands it a
 // program, and drives it. The kernel owns its memory (memory64, exported), so the host provides the console, two
 // clocks and, optionally, a network. Works in a browser (Chrome >= 133, memory64) and in Node >= 24 (the same file).
 //
 // Contract with the module (crates/akuma-kernel-wasm in the akuma repo):
-//   imports  unkernel.kw_host_jit_{caps,compile,free}  (only a module linked with kwemu-jit.o: see jitHost below)
+//   imports  unkernel.kw_host_jit_{caps,compile,free}  (only a module linked with kwemu-jit.o: see jit-host.mjs)
 //            env.host_write(fd, ptr, len)  env.host_now_ns() -> f64  env.host_wall_ns() -> f64
 //            env.host_net_connect(id, ip, port)  env.host_net_send(id, ptr, len)  env.host_net_close(id)
 //            env.host_net_udp(id, ip, port, ptr, len)
@@ -26,6 +26,8 @@
 // input(bytes | string), the keys typed, and resize(rows, cols). The kernel's line discipline (akuma-tty) does the
 // editing and echo, so the host passes keys through raw and writes what comes back (fd 1) as it is.
 
+import { jitHost } from "./jit-host.mjs";
+
 const enc = new TextEncoder();
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -34,11 +36,11 @@ export const ECONNREFUSED = 111, ENETUNREACH = 101, ETIMEDOUT = 110, ECONNRESET 
 
 /**
  * @param {{ wasm: BufferSource, elf: Uint8Array, argv: string[], envp?: string[],
- *           write: (fd: number, text: string) => void, trace?: boolean, rootfs?: Uint8Array | null,
+ *           write: (fd: number, text: string) => void, trace?: boolean, quiet?: boolean, rootfs?: Uint8Array | null,
  *           net?: object | null }} o
  * @returns {Promise<number>} the program's exit status (128 + signal on a fatal trap, negative on a boot failure)
  */
-export async function run({ wasm, elf, argv, envp = ["HOME=/", "PATH=/bin:/sbin:/usr/bin", "TERM=dumb"], write, trace = false, rootfs = null, net = null, tty = null, jit = true }) {
+export async function run({ wasm, elf, argv, envp = ["HOME=/", "PATH=/bin:/sbin:/usr/bin", "TERM=dumb"], write, trace = false, quiet = false, rootfs = null, net = null, tty = null, jit = true }) {
   const dec = [null, new TextDecoder("utf-8"), new TextDecoder("utf-8")];
   let mem, x;
   let kick = () => {};
@@ -158,7 +160,8 @@ export async function run({ wasm, elf, argv, envp = ["HOME=/", "PATH=/bin:/sbin:
     if (!p) throw new Error("root file system does not fit");
     view(p, rootfs.length).set(rootfs);
   }
-  x.akuma_trace(trace ? 1 : 0);
+  // Bit 0 traces every syscall; bit 1 (quiet) keeps the kernel's own messages in its log (`dmesg`) and off the console.
+  x.akuma_trace((trace ? 1 : 0) | (quiet ? 2 : 0));
   if (tty) {
     if (x.akuma_tty_open(tty.rows ?? 24, tty.cols ?? 80) !== 0) throw new Error("the kernel has no terminal");
     tty.attach?.({
@@ -203,58 +206,9 @@ export async function run({ wasm, elf, argv, envp = ["HOME=/", "PATH=/bin:/sbin:
 
 // ---- the JIT ----
 
-/** The host half of kwemu's JIT tier (src/emu/jitcore.zig; the same contract as test/kwemu-jit-host.mjs and
- *  js/core/jit.ts): kwemu hands over a wasm module for a hot block of guest code, the host compiles it against the
- *  kernel's memory and table and installs its `f` into the slot kwemu named, keeping what was there for
- *  kw_host_jit_free. Synchronous, as kw_emu.h requires. A module linked without the JIT never calls it. */
-export function jitHost({ available = true } = {}) {
-  let mem, table, big = true;
-  const saved = new Map();
-  const stats = { compiles: 0, frees: 0, failures: 0, bytes: 0 };
-  const idx = (slot) => (big ? BigInt(slot) : slot);
-  let simd = false;
-  try {
-    // i32x4.splat of 0, dropped: does the engine compile v128?
-    simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 17, 26, 11]));
-  } catch {}
-  return {
-    stats,
-    imports: {
-      // bit 0 available, bit 4 each module gets the table as env.table, bit 5 SIMD.
-      kw_host_jit_caps: () => (available && table ? 1 | 16 | (simd ? 32 : 0) : 0),
-      kw_host_jit_compile(ptr, len, slot) {
-        try {
-          const bytes = new Uint8Array(mem.buffer, Number(ptr), Number(len)).slice();
-          const inst = new WebAssembly.Instance(new WebAssembly.Module(bytes), { env: { memory: mem, table } });
-          if (!saved.has(slot)) saved.set(slot, table.get(idx(slot)));
-          table.set(idx(slot), inst.exports.f);
-          inst.exports.f(0n, 0n, 0n, 0n); // cpu = 0 returns at once: the engine compiles f now, not on first entry
-          stats.compiles++;
-          stats.bytes += Number(len);
-          return 0;
-        } catch (e) {
-          if (stats.failures++ < 3) console.warn("[akuma] JIT compile failed:", e?.message ?? e);
-          return -1;
-        }
-      },
-      kw_host_jit_free(slot) {
-        if (!saved.has(slot)) return;
-        table.set(idx(slot), saved.get(slot));
-        saved.delete(slot);
-        stats.frees++;
-      },
-    },
-    attach(exports) {
-      mem = exports.memory;
-      table = exports.__indirect_function_table;
-      big = typeof table?.length === "bigint";
-    },
-  };
-}
-
 // ---- backends ----
 
-/** TCP through a WebSocket-to-TCP proxy (live.akuma.sh's scripts/serve.py): one WebSocket per connection, `?host=IP&port=N`.
+/** TCP through a WebSocket-to-TCP proxy (scripts/serve.py): one WebSocket per connection, `?host=IP&port=N`.
  *  UDP (the guest's DNS lookups) goes to `doh`: the relay's /dns, which forwards the wire-format query to the machine's resolver
  *  (a DNS-over-HTTPS URL such as https://dns.google/dns-query also works if the server allows CORS). */
 export function wsNet({ proxy, doh = proxy.replace(/^ws/, "http").replace(/\/tcp$/, "/dns") }) {

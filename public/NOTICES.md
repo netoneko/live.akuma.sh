@@ -4,7 +4,7 @@ What this site serves, the license each part is under, and where its source is. 
 software; the GPL'd parts are listed with their **corresponding source**, which is served from this site too
 (`sources/`) so the binaries and their source always travel together.
 
-The page itself (`index.html`, `config.json`) and its build scripts are BSD-3-Clause, from
+The page itself (`index.html`, `config.json`) and its build scripts (`scripts/serve.py`, the relay, too) are BSD-3-Clause, from
 <https://github.com/netoneko/live.akuma.sh>; `index.html` is derived from unkernel's `poc/akuma/shell.html` (MIT).
 
 ## The kernel module (`akuma.wasm`)
@@ -12,9 +12,9 @@ The page itself (`index.html`, `config.json`) and its build scripts are BSD-3-Cl
 One WebAssembly module, linked from:
 
 - **Akuma** — the kernel (`crates/akuma-kernel-wasm`, `crates/akuma-kernel-wasm-core` and the Akuma crates they use),
-  [BSD-2-Clause](licenses/BSD-2-Clause.txt), Copyright (c) 2026 Kirill Maksimov and Akuma contributors. Commit `df8a42228c53a333cf3f5c2dea5452593feb0b83`, <https://github.com/netoneko/akuma>.
+  [BSD-2-Clause](licenses/BSD-2-Clause.txt), Copyright (c) 2026 Kirill Maksimov and Akuma contributors. Commit `2633ec1f7e721d6737e011ead82dacc43c4831bf`, <https://github.com/netoneko/akuma>.
 - **kwemu** — the AArch64 CPU emulator from unkernel (`src/`, `include/kw_emu.h`), [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt),
-  Copyright (c) 2026 Pooya Parsa and unkernel contributors. Commit `2a6ec2900346b5a85bf6d44ba947313fc7a9672d`, <https://github.com/netoneko/unkernel>.
+  Copyright (c) 2026 Pooya Parsa and unkernel contributors. Commit `2d384911d5d4e05940ba8cef37d5d6c902222d06`, <https://github.com/netoneko/unkernel>.
 - The Rust core library (`core`, `alloc`, `compiler_builtins`), MIT OR Apache-2.0, and these crates:
 
 | Crate | License | Repository |
@@ -27,12 +27,14 @@ One WebAssembly module, linked from:
 | spinning_top v0.2.5 | [MIT](licenses/MIT.txt) OR [Apache-2.0](licenses/Apache-2.0.txt) | https://github.com/rust-osdev/spinning_top |
 
 Because kwemu is GPL-2.0-or-later, the module as a whole is distributed under [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt).
-Its complete corresponding source, with the scripts that build it, is [`sources/akuma-wasm-source-df8a42228c53-2a6ec2900346.tar.gz`](sources/akuma-wasm-source-df8a42228c53-2a6ec2900346.tar.gz)
+Its complete corresponding source, with the scripts that build it, is [`sources/akuma-wasm-source-2633ec1f7e72-2d384911d5d4.tar.gz`](sources/akuma-wasm-source-2633ec1f7e72-2d384911d5d4.tar.gz)
 (Akuma's crates and kwemu at the commits above; `live.akuma.sh/build.sh` is the build).
 
-## The host and terminal (`host.mjs`, `xterm.js`, `addon-fit.js`, `xterm.css`)
+## The host and terminal (`host.mjs`, `jit-host.mjs`, `xterm.js`, `addon-fit.js`, `xterm.css`)
 
-- `host.mjs` — unkernel's `poc/akuma/host.mjs`, [MIT](licenses/unkernel-MIT.txt), Copyright (c) 2026 unkernel contributors (commit above).
+- `host.mjs` — this repository's `site/host.mjs`, [BSD-3-Clause](licenses/BSD-3-Clause.txt), Copyright (c) 2026 Kirill Maksimov.
+- `jit-host.mjs` — the host half of kwemu's JIT, adapted from unkernel's `test/kwemu-jit-host.mjs`, [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt),
+  Copyright (C) 2026 Pooya Parsa and Kirill Maksimov. Its source is the file itself.
 - xterm.js 5.5.0 and @xterm/addon-fit 0.10.0, [MIT](licenses/xterm.js-MIT.txt), Copyright (c) 2017-2019 The xterm.js authors, <https://github.com/xtermjs/xterm.js>.
 
 ## The root file system (`rootfs.tar`, `busybox.elf`)
