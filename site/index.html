@@ -1,0 +1,101 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Derived from unkernel's poc/akuma/shell.html (MIT, Copyright (C) 2026 unkernel contributors). See NOTICES.md. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Akuma live</title>
+<link rel="stylesheet" href="xterm.css">
+<style>
+  html, body { height: 100%; margin: 0; background: #111; color: #ddd; font: 13px monospace; }
+  body { display: flex; flex-direction: column; }
+  header { padding: 6px 10px; display: flex; gap: 1em; align-items: baseline; flex-wrap: wrap; }
+  header b { color: #fff; }
+  header a { color: #8ab; }
+  #status { color: #8a8; }
+  #term { flex: 1; min-height: 0; padding: 0 6px 6px; }
+  #out { display: none; }
+  .xterm-helper-textarea { position: absolute !important; opacity: 0 !important; left: -9999em !important; width: 0 !important; height: 0 !important; resize: none; }
+</style>
+<header>
+  <b>akuma</b><span>a Rust kernel running aarch64 Alpine (busybox, apk, curl) in this tab</span>
+  <span id="status">loading...</span>
+  <a href="https://github.com/netoneko/akuma">source</a><a href="NOTICES.md">notices</a>
+</header>
+<div id="term"></div>
+<pre id="out"></pre>
+<script src="xterm.js"></script>
+<script src="addon-fit.js"></script>
+<script type="module">
+// The Akuma kernel (wasm64, with the kwemu AArch64 CPU linked in) boots /bin/sh from rootfs.tar; this page is the
+// terminal's screen and keyboard. Keys go in raw and the kernel's line discipline does the editing and echo.
+//
+// Network: config.json's "proxy" (a wss://HOST/tcp WebSocket-to-TCP relay; DNS goes to the same host's /dns), or
+// ?net=wss://HOST/tcp, or ?net=none. Without a relay the guest has no network (connect fails with ENETUNREACH).
+// ?keys=L1%0AL2 types the lines, one per prompt (for scripted checks).
+import { run, wsNet } from "./host.mjs";
+
+const q = new URLSearchParams(location.search);
+const status = document.getElementById("status");
+const config = await fetch("config.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+const netArg = q.get("net") ?? config.proxy ?? "none";
+
+const term = new Terminal({ cursorBlink: true, scrollback: 5000, fontSize: 14, theme: { background: "#111111", foreground: "#dddddd" } });
+const fit = new FitAddon.FitAddon();
+term.loadAddon(fit);
+term.open(document.getElementById("term"));
+fit.fit();
+term.focus();
+
+const script = q.has("keys") ? q.get("keys").split("\n") : null;
+let typed = 0, prompts = 0, input = null;
+const typeNext = () => {
+  while (script && input && typed < script.length && prompts > 0) {
+    prompts--;
+    input(script[typed++] + "\r");
+  }
+};
+
+let code = "running";
+try {
+  status.textContent = "downloading kernel and root file system...";
+  const [wasm, elf, rootfs] = await Promise.all(["akuma.wasm", "busybox.elf", "rootfs.tar"].map((f) =>
+    fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.arrayBuffer(); })));
+  const net = netArg.startsWith("ws") ? wsNet({ proxy: netArg }) : null;
+  status.textContent = net ? "running (network via relay)" : "running (no network: see notices)";
+  code = await run({
+    wasm,
+    elf: new Uint8Array(elf),
+    rootfs: new Uint8Array(rootfs),
+    argv: ["-sh"],
+    envp: ["HOME=/root", "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TERM=xterm-256color"],
+    net,
+    tty: {
+      rows: term.rows,
+      cols: term.cols,
+      attach(t) {
+        input = (s) => t.input(s);
+        term.onData((s) => t.input(s));
+        term.onResize(({ rows, cols }) => t.resize(rows, cols));
+        new ResizeObserver(() => fit.fit()).observe(document.getElementById("term"));
+      },
+    },
+    write(fd, text) {
+      term.write(text);
+      if (/[#$] $/.test(text)) prompts++; // a prompt: the shell reads the next line
+      if (script) setTimeout(typeNext, 400);
+    },
+  });
+  term.write(`\r\n[the shell exited with status ${code}; reload the page for a new one]\r\n`);
+  status.textContent = `exited (${code})`;
+} catch (e) {
+  term.write(`\r\nhost error: ${(e && e.message) || e}\r\n(this needs WebAssembly memory64: Chrome/Edge 133+, Firefox 134+)\r\n`);
+  status.textContent = "host error";
+  code = "host-error";
+}
+
+const buf = term.buffer.active, lines = [];
+for (let i = 0; i < buf.length; i++) lines.push(buf.getLine(i)?.translateToString(true) ?? "");
+document.getElementById("out").textContent = lines.join("\n").replace(/\n+$/, "\n");
+document.body.dataset.exit = String(code);
+document.body.dataset.done = "1";
+</script>
