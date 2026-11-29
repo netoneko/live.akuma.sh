@@ -30,14 +30,17 @@
 // terminal's screen and keyboard. Keys go in raw and the kernel's line discipline does the editing and echo.
 //
 // Network: config.json's "proxy" (a wss://HOST/tcp WebSocket-to-TCP relay; DNS goes to the same host's /dns), or
-// ?net=wss://HOST/tcp, or ?net=none. Without a relay the guest has no network (connect fails with ENETUNREACH).
+// ?net=wss://HOST/tcp, ?net=ws (this origin's /tcp, e.g. scripts/serve.py), or ?net=none. Without a relay the guest has no network (connect fails with ENETUNREACH).
 // ?keys=L1%0AL2 types the lines, one per prompt (for scripted checks).
 import { run, wsNet } from "./host.mjs";
 
 const q = new URLSearchParams(location.search);
 const status = document.getElementById("status");
 const config = await fetch("config.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-const netArg = q.get("net") ?? config.proxy ?? "none";
+// "ws" (in ?net= or config.json): the relay on this page's own origin (scripts/serve.py serves both).
+const sameOrigin = `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/tcp`;
+const netSpec = q.get("net") ?? config.proxy ?? "none";
+const netArg = netSpec === "ws" ? sameOrigin : netSpec;
 
 const term = new Terminal({ cursorBlink: true, scrollback: 5000, fontSize: 14, theme: { background: "#111111", foreground: "#dddddd" } });
 const fit = new FitAddon.FitAddon();
