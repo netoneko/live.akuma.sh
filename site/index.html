@@ -44,6 +44,15 @@
   .examples button:focus-visible { outline: 1px solid #65f3ed; outline-offset: 3px; }
   .examples button:disabled { opacity: .45; cursor: wait; }
   .example-help { margin: 8px 0 0; min-height: 1.4em; color: #888a90; font-size: 10px; line-height: 1.4; }
+  .node-run { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .node-run-label { color: #85868b; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .node-run-cmd { flex: 1; min-width: 0; display: flex; align-items: center; border: 1px solid #36383c; background: #17191c; }
+  .node-run-cmd code { flex: 1; min-width: 0; padding: 8px 11px; overflow-x: auto; white-space: nowrap; color: #65f3ed; font: inherit; font-size: 12px; }
+  .node-run-cmd code::before { content: "$ "; color: #74777c; }
+  .node-run-cmd button { align-self: stretch; padding: 0 12px; border: 0; border-left: 1px solid #36383c; background: #1b1420; color: #d5d4ce; font: inherit; font-size: 11px; cursor: pointer; }
+  .node-run-cmd button:hover { color: #65f3ed; }
+  .node-run-cmd button:focus-visible { outline: 1px solid #65f3ed; outline-offset: -2px; }
+  .node-run-note { color: #686b70; font-size: 10px; }
   .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding-top: 15px; color: #686b70; font-size: 10px; letter-spacing: .04em; }
   .footer a { color: #aaa9a4; }
   #out { display: none; }
@@ -75,6 +84,11 @@
   <nav aria-label="Project links"><a href="https://akuma.sh">akuma.sh ↗</a><a href="https://github.com/netoneko/akuma">akuma kernel ↗</a><a href="https://github.com/netoneko/live.akuma.sh">source ↗</a><a href="NOTICES.md">notices ↗</a></nav>
 </header>
 <main class="workspace">
+  <div class="node-run">
+    <span class="node-run-label">Try it with Node</span>
+    <div class="node-run-cmd"><code id="node-cmd">curl -fsSL https://live.akuma.sh/run.sh | sh</code><button type="button" id="node-copy">copy</button></div>
+    <span class="node-run-note">Node 24+ · real networking: apk add, curl</span>
+  </div>
   <section class="console" aria-label="Shell terminal">
     <div class="console-bar"><div class="console-title"><span class="console-icon">&gt;_</span><span>root@akuma: ~</span></div><div class="console-meta"><span>aarch64 / alpine</span><span id="status" role="status">loading...</span><details class="network-help" id="network-help" hidden><summary aria-label="Why is networking offline?">ⓘ why?</summary><p>I am not going to run a websocket server on AWS to prove a point.</p></details></div></div>
     <div class="terminal-wrap"><div id="term"></div></div>
@@ -124,6 +138,18 @@ const examples = {
   script: { command: "printf '#!/bin/sh\\necho Hello from Akuma!\\n' > hello.sh; chmod +x hello.sh; ./hello.sh", run: true, help: "Created and ran hello.sh. Run cat hello.sh to inspect it." },
   dmesg: { command: "dmesg", run: true, help: "The kernel's own log (syslog(2)): Akuma's boot banner, the root file system, syscalls it does not implement yet." },
 };
+// The Node one-liner (run.sh downloads everything from live.akuma.sh).
+const nodeCmd = document.getElementById("node-cmd");
+document.getElementById("node-copy").addEventListener("click", async (e) => {
+  try {
+    await navigator.clipboard.writeText(nodeCmd.textContent);
+    e.target.textContent = "copied";
+  } catch {
+    getSelection().selectAllChildren(nodeCmd);
+    e.target.textContent = "select + copy";
+  }
+  setTimeout(() => (e.target.textContent = "copy"), 1500);
+});
 const exampleButtons = document.querySelectorAll("[data-example]");
 for (const button of exampleButtons) button.addEventListener("click", () => {
   if (!input) return;
