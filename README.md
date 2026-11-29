@@ -10,7 +10,8 @@ the page is an xterm.js terminal on the kernel's console.
 | --- | --- |
 | `index.html`, `config.json` | the page (`site/index.html`) and its settings (`proxy`, see below) |
 | `akuma.wasm` | the kernel + kwemu (GPL-2.0-or-later as a whole) |
-| `host.mjs`, `xterm.*`, `addon-fit.js` | the JS host and the terminal (MIT) |
+| `host.mjs`, `jit-host.mjs` | the JS host (`site/`): BSD-3-Clause, except `jit-host.mjs` (kwemu's JIT host, adapted from unkernel, GPL-2.0-or-later) |
+| `xterm.*`, `addon-fit.js` | the terminal, xterm.js (MIT) |
 | `rootfs.tar`, `busybox.elf` | the root file system (`scripts/mkrootfs.sh`) and the shell it starts |
 | `NOTICES.md`, `licenses/`, `sources/` | what everything is licensed under, the license texts, and the corresponding source of the GPL'd parts |
 | `version.json` | the Akuma and unkernel commits built |

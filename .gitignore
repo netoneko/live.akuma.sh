@@ -1,1 +1,3 @@
 .build/
+# Served, but not tracked: build.sh makes it and the deploy copies it (scp) next to the clone.
+public/rootfs.tar

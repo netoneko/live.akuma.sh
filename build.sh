@@ -6,9 +6,9 @@
 # public/ is then a static site: serve it from any web server (see README.md for networking).
 #
 #   ./build.sh [all]      everything below, in order
-#   ./build.sh kernel     akuma.wasm, host.mjs, xterm.js (runs unkernel's poc/akuma/build.sh)
+#   ./build.sh kernel     akuma.wasm, xterm.js (runs unkernel's poc/akuma/build.sh, which takes site/*.mjs from here)
 #   ./build.sh rootfs     rootfs.tar, busybox.elf (scripts/mkrootfs.sh; extra packages: PACKAGES="vim git")
-#   ./build.sh site       index.html, config.json (PROXY=wss://host/tcp sets the relay the page uses)
+#   ./build.sh site       index.html, host.mjs, jit-host.mjs, run-node.mjs, run.sh, config.json (PROXY=wss://host/tcp sets the relay the page uses)
 #   ./build.sh notices    NOTICES.md, licenses/, sources/ (needs kernel and rootfs built first)
 #   ./build.sh check      boot public/ in headless Chrome and run a script in the shell
 #
@@ -36,8 +36,8 @@ kernel() {
 	clean_or_die "$akuma" crates Cargo.toml Cargo.lock rust-toolchain.toml
 	clean_or_die "$unkernel" src include build.zig build.zig.zon poc/akuma
 	mkdir -p "$pub"
-	OUT="$poc" "$unkernel/poc/akuma/build.sh" --akuma "$akuma" build
-	cp "$poc/site/akuma.wasm" "$poc/site/host.mjs" "$poc/site/xterm.js" "$poc/site/xterm.css" "$poc/site/addon-fit.js" "$pub/"
+	LIVE="$here" OUT="$poc" "$unkernel/poc/akuma/build.sh" --akuma "$akuma" build
+	cp "$poc/site/akuma.wasm" "$poc/site/xterm.js" "$poc/site/xterm.css" "$poc/site/addon-fit.js" "$pub/"
 	cp "$poc/dl/xterm/package/LICENSE" "$out/xterm.LICENSE"
 	# The crates linked into the module, for NOTICES.
 	(cd "$akuma" && cargo tree -p akuma-kernel-wasm --target wasm64-unknown-unknown -e normal --prefix none \
@@ -73,7 +73,7 @@ rootfs() {
 
 site() {
 	mkdir -p "$pub"
-	cp "$here/site/index.html" "$pub/"
+	cp "$here/site/index.html" "$here/site/host.mjs" "$here/site/jit-host.mjs" "$here/site/run-node.mjs" "$here/site/run.sh" "$pub/"
 	if [ -n "${PROXY:-}" ]; then
 		printf '{ "proxy": "%s" }\n' "$PROXY" >"$pub/config.json"
 	elif [ ! -f "$pub/config.json" ]; then

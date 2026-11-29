@@ -17,9 +17,9 @@
   .xterm-helper-textarea { position: absolute !important; opacity: 0 !important; left: -9999em !important; width: 0 !important; height: 0 !important; resize: none; }
 </style>
 <header>
-  <b>akuma</b><span>a Rust kernel running aarch64 Alpine (busybox, apk, curl) in this tab</span>
+  <b>akuma</b><span>a bohemian operating system, running aarch64 Alpine (busybox, apk, curl) in this tab</span>
   <span id="status">loading...</span>
-  <a href="https://github.com/netoneko/akuma">source</a><a href="NOTICES.md">notices</a>
+  <a href="https://akuma.sh">akuma.sh</a><a href="https://github.com/netoneko/akuma">source</a><a href="NOTICES.md">notices</a>
 </header>
 <div id="term"></div>
 <pre id="out"></pre>
@@ -72,6 +72,7 @@ try {
     argv: ["-sh"],
     envp: ["HOME=/root", "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin", "TERM=xterm-256color"],
     net,
+    quiet: !q.has("verbose"), // kernel messages: `dmesg` in the shell (or ?verbose to print them)
     tty: {
       rows: term.rows,
       cols: term.cols,

@@ -65,11 +65,15 @@ done
 echo "nameserver 10.0.2.3" >"$stage/etc/resolv.conf"
 echo akuma >"$stage/etc/hostname"
 cat >"$stage/etc/motd" <<'EOF'
-Akuma, a Rust kernel, running aarch64 Alpine userspace in this browser tab
-(the CPU is kwemu, an AArch64 emulator compiled to WebAssembly).
+Akuma is a bohemian operating system. Here it runs unmodified aarch64
+Alpine userspace on kwemu, an AArch64 CPU emulator compiled to WebAssembly.
 
+  dmesg             what the kernel has been saying
+  uname -a          which kernel this is (not Linux)
   apk add <pkg>     install from Alpine (needs the network)
-  curl -I https://example.com
+
+This experiment was inspired by unkernel.dev by Pooya Parsa.
+Read more about Akuma here: https://akuma.sh
 
 EOF
 mkdir -p "$stage/root" "$stage/tmp" "$stage/var/tmp" "$stage/etc/profile.d"
