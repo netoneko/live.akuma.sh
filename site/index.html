@@ -1,27 +1,94 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: MIT -->
+<!-- Header artwork: akuma/src/akuma_40.txt, Copyright (c) 2026 Kirill Maksimov, BSD-2-Clause. -->
 <!-- Derived from unkernel's poc/akuma/shell.html (MIT, Copyright (C) 2026 unkernel contributors). See NOTICES.md. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Akuma live</title>
 <link rel="stylesheet" href="xterm.css">
 <style>
-  html, body { height: 100%; margin: 0; background: #111; color: #ddd; font: 13px monospace; }
-  body { display: flex; flex-direction: column; }
-  header { padding: 6px 10px; display: flex; gap: 1em; align-items: baseline; flex-wrap: wrap; }
-  header b { color: #fff; }
-  header a { color: #8ab; }
-  #status { color: #8a8; }
-  #term { flex: 1; min-height: 0; padding: 0 6px 6px; }
+  :root { color-scheme: dark; font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; background: #080a0e; color: #e9e8e3; }
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body { height: 100dvh; min-height: 360px; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(ellipse at 50% -30%, #24142e 0, transparent 55%), #080a0e; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { color: #65f3ed; }
+  a:focus-visible { outline: 1px solid #65f3ed; outline-offset: 4px; }
+  header { min-height: 72px; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid #282a2e; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { margin: 0; padding: 6px 0; color: #65f3ed; font: 6px/1 monospace; white-space: pre; }
+  .brand-name { font-size: 15px; font-weight: bold; letter-spacing: .08em; }
+  .brand-tag { padding-left: 12px; border-left: 1px solid #34353a; color: #85868b; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  nav { display: flex; align-items: center; gap: 24px; color: #a8a8aa; font-size: 11px; letter-spacing: .06em; }
+  .workspace { width: min(1440px, 100%); min-height: 0; flex: 1; margin: 0 auto; padding: 20px 32px 24px; display: flex; flex-direction: column; }
+  .console { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #493350; background: #0d0f12; box-shadow: 0 18px 70px #0008; }
+  .console-bar { min-height: 44px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #392d43; background: #1b1420; font-size: 11px; }
+  .console-title { display: flex; align-items: center; gap: 10px; color: #d1d0cc; }
+  .console-icon { color: #65f3ed; font-weight: bold; }
+  .console-meta { display: flex; align-items: center; gap: 16px; color: #74777c; }
+  #status { display: flex; align-items: center; gap: 7px; color: #a9ada7; }
+  .network-help { position: relative; }
+  .network-help summary { color: #65f3ed; cursor: pointer; list-style: none; font-size: 10px; }
+  .network-help summary::-webkit-details-marker { display: none; }
+  .network-help summary:focus-visible { outline: 1px solid #65f3ed; outline-offset: 4px; }
+  .network-help p { position: absolute; z-index: 2; right: 0; top: 16px; width: min(280px, 75vw); margin: 0; padding: 12px; border: 1px solid #493350; background: #1b1420; color: #deded8; line-height: 1.5; box-shadow: 0 8px 24px #0009; }
+  #status::before { content: ""; width: 6px; height: 6px; flex: none; border-radius: 50%; background: #d879ff; box-shadow: 0 0 9px #d879ff80; }
+  #status[data-state="running"]::before { background: #8acb9b; box-shadow: 0 0 9px #8acb9b80; }
+  #status[data-state="error"]::before { background: #e77971; box-shadow: 0 0 9px #e7797180; }
+  .terminal-wrap { flex: 1; min-height: 0; padding: 16px; }
+  #term { width: 100%; height: 100%; }
+  .examples { display: flex; align-items: center; gap: 10px; padding-top: 14px; flex-wrap: wrap; }
+  .examples-label { margin-right: 3px; color: #85868b; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .examples button { padding: 8px 11px; border: 1px solid #36383c; background: #17191c; color: #d5d4ce; font: inherit; font-size: 11px; cursor: pointer; }
+  .examples button:hover:not(:disabled) { border-color: #d879ff; color: #65f3ed; }
+  .examples button:focus-visible { outline: 1px solid #65f3ed; outline-offset: 3px; }
+  .examples button:disabled { opacity: .45; cursor: wait; }
+  .example-help { margin: 8px 0 0; min-height: 1.4em; color: #888a90; font-size: 10px; line-height: 1.4; }
+  .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding-top: 15px; color: #686b70; font-size: 10px; letter-spacing: .04em; }
+  .footer a { color: #aaa9a4; }
   #out { display: none; }
   .xterm-helper-textarea { position: absolute !important; opacity: 0 !important; left: -9999em !important; width: 0 !important; height: 0 !important; resize: none; }
+  @media (max-width: 600px) {
+    header { min-height: 58px; padding: 0 16px; }
+    .brand-tag, .console-meta > span:first-child { display: none; }
+    nav { gap: 14px; }
+    .workspace { padding: 24px 12px 14px; }
+    .console-bar { padding: 0 12px; }
+    .terminal-wrap { padding: 12px 8px; }
+  }
 </style>
 <header>
-  <b>akuma</b><span>a Rust kernel running aarch64 Alpine (busybox, apk, curl) in this tab</span>
-  <span id="status">loading...</span>
-  <a href="https://github.com/netoneko/akuma">source</a><a href="NOTICES.md">notices</a>
+  <div class="brand"><pre class="brand-mark" aria-hidden="true">                      <span style="color:#5d8d26">=</span><span style="color:#87bd58">#</span><span style="color:#4f8d26">=</span>      <span style="color:#065e0c">.</span><span style="color:#197e27">-</span>
+                      <span style="color:#609d34">+</span><span style="color:#6aad45">*</span><span style="color:#75bd58">#</span><span style="color:#5cad45">*</span><span style="color:#1d6e0f">:</span><span style="color:#0e5e06">.</span><span style="color:#106e0f">:</span><span style="color:#197e1e">-</span><span style="color:#45ad51">*</span><span style="color:#45ad58">*</span>
+                      <span style="color:#549d34">+</span><span style="color:#83cc6d">%</span><span style="color:#7dcc6d">%</span><span style="color:#62bd58">#</span><span style="color:#70cc6d">%</span><span style="color:#58bd5c">#</span><span style="color:#58bd62">#</span><span style="color:#45ad56">*</span><span style="color:#45ad5d">*</span><span style="color:#45ad64">*</span>
+                      <span style="color:#489d34">+</span><span style="color:#78cc6d">%</span><span style="color:#72cc6d">%</span><span style="color:#6dcc6e">%</span><span style="color:#58bd61">#</span><span style="color:#6dcc7b">%</span><span style="color:#6dcc81">%</span><span style="color:#58bd75">#</span><span style="color:#45ad6a">*</span><span style="color:#45ad70">*</span><span style="color:#065e31">.</span>
+                      <span style="color:#3b9d34">+</span><span style="color:#6dcc6d">%</span><span style="color:#84dc8a">@</span><span style="color:#84dc90">@</span><span style="color:#84dc96">@</span><span style="color:#6dcc86">%</span><span style="color:#6dcc8d">%</span><span style="color:#6dcc93">%</span><span style="color:#349d65">+</span><span style="color:#45ad7d">*</span><span style="color:#0f6e48">:</span>
+          <span style="color:#566e0f">:</span><span style="color:#506e0f">:</span><span style="color:#496e0f">:</span><span style="color:#436e0f">:</span><span style="color:#3d6e0f">:</span><span style="color:#437e19">-</span><span style="color:#3c7e19">-</span><span style="color:#438d26">=</span><span style="color:#4b9d34">+</span><span style="color:#449d34">+</span><span style="color:#3d9d34">+</span><span style="color:#47ad45">*</span><span style="color:#6dcc72">%</span><span style="color:#84dc8e">@</span><span style="color:#6dcc7e">%</span><span style="color:#84dc9a">@</span><span style="color:#6dcc8b">%</span><span style="color:#6dcc91">%</span><span style="color:#6dcc98">%</span><span style="color:#6dcc9e">%</span><span style="color:#45ad82">*</span><span style="color:#197e5b">-</span>
+     <span style="color:#6b6e0f">:</span><span style="color:#747e19">-</span><span style="color:#8c9d34">+</span><span style="color:#a5bd58">#</span><span style="color:#9fbd58">#</span><span style="color:#a9cc6d">%</span><span style="color:#a3cc6d">%</span><span style="color:#9ccc6d">%</span><span style="color:#96cc6d">%</span><span style="color:#90cc6d">%</span><span style="color:#89cc6d">%</span><span style="color:#83cc6d">%</span><span style="color:#7dcc6d">%</span><span style="color:#8ddc84">@</span><span style="color:#70cc6d">%</span><span style="color:#84dc87">@</span><span style="color:#58bd62">#</span><span style="color:#6dcc7d">%</span><span style="color:#6dcc83">%</span><span style="color:#84dc9e">@</span><span style="color:#6dcc90">%</span><span style="color:#6dcc96">%</span><span style="color:#6dcc9c">%</span><span style="color:#6dcca3">%</span><span style="color:#58bd98">#</span><span style="color:#58bd9f">#</span><span style="color:#6dccb6">%</span><span style="color:#349d8c">+</span>
+  <span style="color:#5e5a06">.</span><span style="color:#8b8d26">=</span><span style="color:#b5bd58">#</span><span style="color:#aebd58">#</span><span style="color:#b7cc6d">%</span><span style="color:#b1cc6d">%</span><span style="color:#abcc6d">%</span><span style="color:#a4cc6d">%</span><span style="color:#9ecc6d">%</span><span style="color:#98cc6d">%</span><span style="color:#91cc6d">%</span><span style="color:#8bcc6d">%</span><span style="color:#85cc6d">%</span><span style="color:#94dc84">@</span><span style="color:#8edc84">@</span><span style="color:#88dc84">@</span><span style="color:#84dc85">@</span><span style="color:#84dc8b">@</span><span style="color:#6dcc7b">%</span><span style="color:#58bd6e">#</span><span style="color:#6dcc88">%</span><span style="color:#6dcc8e">%</span><span style="color:#84dca9">@</span><span style="color:#6dcc9b">%</span><span style="color:#6dcca1">%</span><span style="color:#6dcca8">%</span><span style="color:#84dcc0">@</span><span style="color:#84dcc6">@</span><span style="color:#84dccc">@</span><span style="color:#6dccc1">%</span><span style="color:#6dccc7">%</span><span style="color:#197c7e">-</span>
+<span style="color:#5e5806">.</span><span style="color:#adad45">*</span><span style="color:#c6cc6d">%</span><span style="color:#bfcc6d">%</span><span style="color:#b9cc6d">%</span><span style="color:#b3cc6d">%</span><span style="color:#accc6d">%</span><span style="color:#a6cc6d">%</span><span style="color:#a0cc6d">%</span><span style="color:#addc84">@</span><span style="color:#93cc6d">%</span><span style="color:#8dcc6d">%</span><span style="color:#86cc6d">%</span><span style="color:#80cc6d">%</span><span style="color:#90dc84">@</span><span style="color:#73cc6d">%</span><span style="color:#84dc84">@</span><span style="color:#84dc8a">@</span><span style="color:#84dc90">@</span><span style="color:#84dc96">@</span><span style="color:#6dcc86">%</span><span style="color:#6dcc8d">%</span><span style="color:#6dcc93">%</span><span style="color:#6dcc99">%</span><span style="color:#84dcb3">@</span><span style="color:#6dcca6">%</span><span style="color:#6dccac">%</span><span style="color:#6dccb3">%</span><span style="color:#6dccb9">%</span><span style="color:#6dccbf">%</span><span style="color:#84dcd6">@</span><span style="color:#84dcdc">@</span><span style="color:#58b6bd">#</span><span style="color:#19717e">-</span>
+<span style="color:#c7cc6d">%</span><span style="color:#d2dc84">@</span><span style="color:#bbcc6d">%</span><span style="color:#b4cc6d">%</span><span style="color:#aecc6d">%</span><span style="color:#a8cc6d">%</span><span style="color:#a1cc6d">%</span><span style="color:#9bcc6d">%</span><span style="color:#94cc6d">%</span><span style="color:#8ecc6d">%</span><span style="color:#88cc6d">%</span><span style="color:#81cc6d">%</span><span style="color:#91dc84">@</span><span style="color:#75cc6d">%</span><span style="color:#6ecc6d">%</span><span style="color:#6dcc72">%</span><span style="color:#6dcc78">%</span><span style="color:#6dcc7e">%</span><span style="color:#84dc9a">@</span><span style="color:#84dca0">@</span><span style="color:#84dca6">@</span><span style="color:#6dcc98">%</span><span style="color:#6dcc9e">%</span><span style="color:#6dcca4">%</span><span style="color:#84dcbd">@</span><span style="color:#84dcc3">@</span><span style="color:#84dcc9">@</span><span style="color:#84dccf">@</span><span style="color:#84dcd5">@</span><span style="color:#6dccca">%</span><span style="color:#6dc7cc">%</span><span style="color:#6dc1cc">%</span><span style="color:#58abbd">#</span><span style="color:#34839d">+</span>
+<span style="color:#9cad45">*</span><span style="color:#b6cc6d">%</span><span style="color:#afcc6d">%</span><span style="color:#a9cc6d">%</span><span style="color:#a3cc6d">%</span><span style="color:#9ccc6d">%</span><span style="color:#aadc84">@</span><span style="color:#90cc6d">%</span><span style="color:#9edc84">@</span><span style="color:#99dc84">@</span><span style="color:#7dcc6d">%</span><span style="color:#8ddc84">@</span><span style="color:#87dc84">@</span><span style="color:#84dc87">@</span><span style="color:#6dcc76">%</span><span style="color:#6dcc7d">%</span><span style="color:#6dcc83">%</span><span style="color:#6dcc89">%</span><span style="color:#58bd7d">#</span><span style="color:#6dcc96">%</span><span style="color:#84dcb0">@</span><span style="color:#84dcb6">@</span><span style="color:#84dcbc">@</span><span style="color:#84dcc2">@</span><span style="color:#84dcc7">@</span><span style="color:#84dccd">@</span><span style="color:#84dcd3">@</span><span style="color:#6dccc9">%</span><span style="color:#6dc9cc">%</span><span style="color:#84d3dc">@</span><span style="color:#84cddc">@</span><span style="color:#6db6cc">%</span><span style="color:#84c2dc">@</span><span style="color:#84bcdc">@</span><span style="color:#84b6dc">@</span><span style="color:#4579ad">*</span><span style="color:#34629d">+</span><span style="color:#193e7e">-</span><span style="color:#19377e">-</span>
+ <span style="color:#4d6e0f">:</span><span style="color:#466e0f">:</span><span style="color:#5b8d26">=</span><span style="color:#639d34">+</span><span style="color:#6dad45">*</span><span style="color:#78bd58">#</span><span style="color:#9adc84">@</span><span style="color:#94dc84">@</span><span style="color:#8edc84">@</span><span style="color:#88dc84">@</span><span style="color:#84dc85">@</span><span style="color:#84dc8b">@</span><span style="color:#84dc91">@</span><span style="color:#84dc97">@</span><span style="color:#84dc9d">@</span><span style="color:#84dca3">@</span><span style="color:#84dca9">@</span><span style="color:#6dcc9b">%</span><span style="color:#6dcca1">%</span><span style="color:#6dcca8">%</span><span style="color:#6dccae">%</span><span style="color:#6dccb4">%</span><span style="color:#6dccbb">%</span><span style="color:#84dcd2">@</span><span style="color:#6dccc7">%</span><span style="color:#6dcacc">%</span><span style="color:#84d5dc">@</span><span style="color:#58aebd">#</span><span style="color:#19687e">-</span><span style="color:#19617e">-</span><span style="color:#195b7e">-</span><span style="color:#19547e">-</span><span style="color:#265b8d">=</span><span style="color:#4574ad">*</span><span style="color:#456dad">*</span><span style="color:#84a0dc">@</span><span style="color:#6d85cc">%</span><span style="color:#8494dc">@</span><span style="color:#5864bd">#</span>
+         <span style="color:#065e06">.</span><span style="color:#197e20">-</span><span style="color:#197e27">-</span><span style="color:#349d49">+</span><span style="color:#45ad61">*</span><span style="color:#45ad68">*</span><span style="color:#6dcc93">%</span><span style="color:#84dcad">@</span><span style="color:#84dcb3">@</span><span style="color:#84dcb9">@</span><span style="color:#84dcbf">@</span><span style="color:#84dcc5">@</span><span style="color:#6dccb9">%</span><span style="color:#84dcd0">@</span><span style="color:#84dcd6">@</span><span style="color:#6dcccc">%</span><span style="color:#6dc6cc">%</span><span style="color:#84d0dc">@</span><span style="color:#84cadc">@</span><span style="color:#6db3cc">%</span><span style="color:#458aad">*</span>       <span style="color:#0f1b6e">:</span><span style="color:#19207e">-</span><span style="color:#06065e">.</span>
+                  <span style="color:#0f6e53">:</span><span style="color:#0f6e59">:</span><span style="color:#0f6e60">:</span><span style="color:#0f6e66">:</span><span style="color:#197e7c">-</span><span style="color:#19797e">-</span><span style="color:#19727e">-</span><span style="color:#58abbd">#</span><span style="color:#84c6dc">@</span><span style="color:#6daecc">%</span><span style="color:#6da8cc">%</span><span style="color:#457ead">*</span></pre><span class="brand-name">悪魔</span><span class="brand-tag">live environment</span></div>
+  <nav aria-label="Project links"><a href="https://github.com/netoneko/akuma">akuma kernel ↗</a><a href="https://github.com/netoneko/live.akuma.sh">source ↗</a><a href="NOTICES.md">notices ↗</a></nav>
 </header>
-<div id="term"></div>
+<main class="workspace">
+  <section class="console" aria-label="Shell terminal">
+    <div class="console-bar"><div class="console-title"><span class="console-icon">&gt;_</span><span>root@akuma: ~</span></div><div class="console-meta"><span>aarch64 / alpine</span><span id="status" role="status">loading...</span><details class="network-help" id="network-help" hidden><summary aria-label="Why is networking offline?">ⓘ why?</summary><p>I am not going to run a websocket server on AWS to prove a point.</p></details></div></div>
+    <div class="terminal-wrap"><div id="term"></div></div>
+  </section>
+  <div class="examples" aria-label="Example commands">
+    <span class="examples-label">Try it</span>
+    <button type="button" data-example="edit" disabled>01 / Edit a file</button>
+    <button type="button" data-example="system" disabled>02 / System &amp; packages</button>
+    <button type="button" data-example="script" disabled>03 / Run a script</button>
+    <button type="button" data-example="dmesg" disabled>04 / Kernel log</button>
+  </div>
+  <p class="example-help" id="example-help" aria-live="polite">Choose an example at an empty shell prompt. Commands run immediately, except the vi example.</p>
+  <div class="footer"><span>© 2026 Kirill Maksimov · <a href="NOTICES.md">Licenses &amp; attribution</a></span><span>Inspired by <a href="https://unkernel.dev/">unkernel.dev</a> by Pooya Parsa</span></div>
+</main>
 <pre id="out"></pre>
 <script src="xterm.js"></script>
 <script src="addon-fit.js"></script>
@@ -42,7 +109,7 @@ const sameOrigin = `${location.protocol === "https:" ? "wss" : "ws"}://${locatio
 const netSpec = q.get("net") ?? config.proxy ?? "none";
 const netArg = netSpec === "ws" ? sameOrigin : netSpec;
 
-const term = new Terminal({ cursorBlink: true, scrollback: 5000, fontSize: 14, theme: { background: "#111111", foreground: "#dddddd" } });
+const term = new Terminal({ cursorBlink: true, scrollback: 5000, fontSize: 14, fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", monospace', theme: { background: "#0d0f12", foreground: "#deded8", cursor: "#65f3ed", selectionBackground: "#73518c80" } });
 const fit = new FitAddon.FitAddon();
 term.loadAddon(fit);
 term.open(document.getElementById("term"));
@@ -51,6 +118,20 @@ term.focus();
 
 const script = q.has("keys") ? q.get("keys").split("\n") : null;
 let typed = 0, prompts = 0, input = null;
+const examples = {
+  edit: { command: "vi hello.txt", help: "Press Enter to open vi. Press i to write, then Esc and :wq to save and quit. Run cat hello.txt to see your file." },
+  system: { command: "uname -a; echo '--- installed packages ---'; apk --no-network info", run: true, help: "Showing kernel information and installed packages without network access." },
+  script: { command: "printf '#!/bin/sh\\necho Hello from Akuma!\\n' > hello.sh; chmod +x hello.sh; ./hello.sh", run: true, help: "Created and ran hello.sh. Run cat hello.sh to inspect it." },
+  dmesg: { command: "dmesg", run: true, help: "Requests the kernel log; dmesg currently depends on a syscall that Akuma does not implement." },
+};
+const exampleButtons = document.querySelectorAll("[data-example]");
+for (const button of exampleButtons) button.addEventListener("click", () => {
+  if (!input) return;
+  const example = examples[button.dataset.example];
+  input(example.command + (example.run ? "\r" : ""));
+  document.getElementById("example-help").textContent = example.help;
+  term.focus();
+});
 const typeNext = () => {
   while (script && input && typed < script.length && prompts > 0) {
     prompts--;
@@ -64,7 +145,9 @@ try {
   const [wasm, elf, rootfs] = await Promise.all(["akuma.wasm", "busybox.elf", "rootfs.tar"].map((f) =>
     fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.arrayBuffer(); })));
   const net = netArg.startsWith("ws") ? wsNet({ proxy: netArg }) : null;
-  status.textContent = net ? "running (network via relay)" : "running (no network: see notices)";
+  status.textContent = net ? "running · relay enabled" : "running · offline";
+  status.dataset.state = "running";
+  document.getElementById("network-help").hidden = Boolean(net);
   code = await run({
     wasm,
     elf: new Uint8Array(elf),
@@ -77,6 +160,7 @@ try {
       cols: term.cols,
       attach(t) {
         input = (s) => t.input(s);
+        for (const button of exampleButtons) button.disabled = false;
         term.onData((s) => t.input(s));
         term.onResize(({ rows, cols }) => t.resize(rows, cols));
         new ResizeObserver(() => fit.fit()).observe(document.getElementById("term"));
@@ -88,11 +172,17 @@ try {
       if (script) setTimeout(typeNext, 400);
     },
   });
+  input = null;
+  for (const button of exampleButtons) button.disabled = true;
   term.write(`\r\n[the shell exited with status ${code}; reload the page for a new one]\r\n`);
   status.textContent = `exited (${code})`;
+  status.dataset.state = "error";
 } catch (e) {
+  input = null;
+  for (const button of exampleButtons) button.disabled = true;
   term.write(`\r\nhost error: ${(e && e.message) || e}\r\n(this needs WebAssembly memory64: Chrome/Edge 133+, Firefox 134+)\r\n`);
   status.textContent = "host error";
+  status.dataset.state = "error";
   code = "host-error";
 }
 
