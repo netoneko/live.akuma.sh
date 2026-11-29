@@ -58,8 +58,10 @@ just knows the URL — can make your server connect anywhere. Before exposing on
 - TLS in front of it (`wss://`), since a page served over https may not open `ws://`.
 
 What travels through the relay is what the guest sends: `curl https://...` does TLS inside the guest (OpenSSL in the
-emulated CPU), so the relay sees only ciphertext; `apk` fetches from `http://dl-cdn.alpinelinux.org` in the clear,
-but every package is signature-checked by apk against the keys in `/etc/apk/keys`.
+emulated CPU), so the relay sees only ciphertext. The same holds for `apk`: `/etc/apk/repositories` is
+`https://dl-cdn.alpinelinux.org/...` (apk-tools-static has TLS built in and verifies against
+`/etc/ssl/certs/ca-certificates.crt` from ca-certificates-bundle), and every package is also signature-checked
+against `/etc/apk/keys`. `MIRROR=` in `scripts/mkrootfs.sh` picks another mirror.
 
 There is no relay-free way to get general networking: `fetch()` cannot carry raw TCP and is subject to CORS, so at
 most a page could special-case HTTP to hosts that send CORS headers. A relay is required for arbitrary `curl` and
