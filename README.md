@@ -10,7 +10,7 @@ the page is an xterm.js terminal on the kernel's console.
 | --- | --- |
 | `index.html`, `config.json` | the page (`site/index.html`) and its settings (`proxy`, see below) |
 | `akuma.wasm` | the kernel + kwemu (GPL-2.0-or-later as a whole) |
-| `host.mjs`, `jit-host.mjs` | the JS host (`site/`): BSD-3-Clause, except `jit-host.mjs` (kwemu's JIT host, adapted from unkernel, GPL-2.0-or-later) |
+| `host.js`, `jit-host.js` | the JS host (`site/`): BSD-3-Clause, except `jit-host.js` (kwemu's JIT host, adapted from unkernel, GPL-2.0-or-later) |
 | `xterm.*`, `addon-fit.js` | the terminal, xterm.js (MIT) |
 | `rootfs.tar`, `busybox.elf` | the root file system (`scripts/mkrootfs.sh`) and the shell it starts |
 | `NOTICES.md`, `licenses/`, `sources/` | what everything is licensed under, the license texts, and the corresponding source of the GPL'd parts |
@@ -46,7 +46,7 @@ No special headers are needed (no SharedArrayBuffer, so no COOP/COEP).
 
 The guest's sockets are real at the syscall level (Akuma's socket layer), but a browser cannot open a TCP connection
 or send a UDP packet, so the page carries each guest connection over a **WebSocket to a relay** that opens the real
-TCP connection (`host.mjs` `wsNet`), and each DNS query as an HTTP `POST /dns` to the same relay. Without a relay
+TCP connection (`host.js` `wsNet`), and each DNS query as an HTTP `POST /dns` to the same relay. Without a relay
 (`"proxy": null`, the default) the shell works but `apk add` and `curl` fail with "network unreachable".
 
 So: **a static host alone gives no network; you need to run a relay.** `scripts/serve.py` is one

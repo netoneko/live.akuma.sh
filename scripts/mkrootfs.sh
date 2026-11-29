@@ -61,7 +61,7 @@ for t in sh ash tty stty clear reset ls cat cp mv rm mkdir rmdir echo grep egrep
 	[ -e "$stage/bin/$t" ] || [ -e "$stage/usr/bin/$t" ] || ln -s busybox "$stage/bin/$t"
 done
 
-# The kernel's view of the machine: QEMU-style user networking (the resolver is 10.0.2.3, see host.mjs wsNet).
+# The kernel's view of the machine: QEMU-style user networking (the resolver is 10.0.2.3, see host.js wsNet).
 echo "nameserver 10.0.2.3" >"$stage/etc/resolv.conf"
 echo akuma >"$stage/etc/hostname"
 cat >"$stage/etc/motd" <<'EOF'

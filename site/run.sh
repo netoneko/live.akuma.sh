@@ -19,7 +19,7 @@ set -eu
 
 base=${AKUMA_LIVE:-https://live.akuma.sh}
 dir=${AKUMA_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/akuma-live}
-files="akuma.wasm busybox.elf rootfs.tar host.mjs jit-host.mjs run-node.mjs"
+files="akuma.wasm busybox.elf rootfs.tar host.js jit-host.js package.json run-node.mjs"
 
 say() { printf '%s\n' "akuma: $*" >&2; }
 command -v node >/dev/null 2>&1 || { say "needs Node.js 24 or newer (https://nodejs.org)"; exit 1; }

@@ -1,0 +1,5 @@
+{
+  "//": "host.js and jit-host.js are ES modules (served as .js so any web server sends a JavaScript type)",
+  "private": true,
+  "type": "module"
+}

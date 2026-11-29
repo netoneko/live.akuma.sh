@@ -6,7 +6,7 @@
 // clocks and, optionally, a network. Works in a browser (Chrome >= 133, memory64) and in Node >= 24 (the same file).
 //
 // Contract with the module (crates/akuma-kernel-wasm in the akuma repo):
-//   imports  unkernel.kw_host_jit_{caps,compile,free}  (only a module linked with kwemu-jit.o: see jit-host.mjs)
+//   imports  unkernel.kw_host_jit_{caps,compile,free}  (only a module linked with kwemu-jit.o: see jit-host.js)
 //            env.host_write(fd, ptr, len)  env.host_now_ns() -> f64  env.host_wall_ns() -> f64
 //            env.host_net_connect(id, ip, port)  env.host_net_send(id, ptr, len)  env.host_net_close(id)
 //            env.host_net_udp(id, ip, port, ptr, len)
@@ -26,7 +26,7 @@
 // input(bytes | string), the keys typed, and resize(rows, cols). The kernel's line discipline (akuma-tty) does the
 // editing and echo, so the host passes keys through raw and writes what comes back (fd 1) as it is.
 
-import { jitHost } from "./jit-host.mjs";
+import { jitHost } from "./jit-host.js";
 
 const enc = new TextEncoder();
 const tick = () => new Promise((r) => setTimeout(r, 0));

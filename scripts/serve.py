@@ -7,7 +7,7 @@
     scripts/serve.py [SITE_DIR] [--port 8765] [--bind 127.0.0.1]     (SITE_DIR defaults to public/)
 
 POST /dns relays one DNS query (wire format) to the machine's resolver; GET /tcp?host=H&port=N upgrades to a WebSocket and relays binary frames to and from a TCP connection to H:N. The page
-opens one per guest connection (host.mjs `wsNet`); the page uses it when config.json's "proxy" (or ?net=) names it. It is an open TCP relay:
+opens one per guest connection (host.js `wsNet`); the page uses it when config.json's "proxy" (or ?net=) names it. It is an open TCP relay:
 bind it to localhost (the default) unless you mean to share it.
 """
 import argparse, asyncio, base64, hashlib, os, socket, struct, urllib.parse

@@ -6,9 +6,9 @@
 # public/ is then a static site: serve it from any web server (see README.md for networking).
 #
 #   ./build.sh [all]      everything below, in order
-#   ./build.sh kernel     akuma.wasm, xterm.js (runs unkernel's poc/akuma/build.sh, which takes site/*.mjs from here)
+#   ./build.sh kernel     akuma.wasm, xterm.js (runs unkernel's poc/akuma/build.sh, which takes site/*.js and run-node.mjs from here)
 #   ./build.sh rootfs     rootfs.tar, busybox.elf (scripts/mkrootfs.sh; extra packages: PACKAGES="vim git")
-#   ./build.sh site       index.html, host.mjs, jit-host.mjs, run-node.mjs, run.sh, config.json (PROXY=wss://host/tcp sets the relay the page uses)
+#   ./build.sh site       index.html, host.js, jit-host.js, run-node.mjs, run.sh, config.json (PROXY=wss://host/tcp sets the relay the page uses)
 #   ./build.sh notices    NOTICES.md, licenses/, sources/ (needs kernel and rootfs built first)
 #   ./build.sh check      boot public/ in headless Chrome and run a script in the shell
 #
@@ -73,7 +73,7 @@ rootfs() {
 
 site() {
 	mkdir -p "$pub"
-	cp "$here/site/index.html" "$here/site/host.mjs" "$here/site/jit-host.mjs" "$here/site/run-node.mjs" "$here/site/run.sh" "$pub/"
+	cp "$here/site/index.html" "$here/site/host.js" "$here/site/jit-host.js" "$here/site/package.json" "$here/site/run-node.mjs" "$here/site/run.sh" "$pub/"
 	if [ -n "${PROXY:-}" ]; then
 		printf '{ "proxy": "%s" }\n' "$PROXY" >"$pub/config.json"
 	elif [ ! -f "$pub/config.json" ]; then

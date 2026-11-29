@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright (c) 2026, Kirill Maksimov
 //
-// Runs the Akuma kernel (akuma.wasm) under Node (>= 24, memory64) with the same host.mjs the page uses and a real
+// Runs the Akuma kernel (akuma.wasm) under Node (>= 24, memory64) with the same host.js the page uses and a real
 // network: guest TCP becomes a TCP connection from this process, guest DNS (UDP port 53) goes to this machine's
 // resolver. Exits with the guest's exit status. `run.sh` downloads the site next to this file and starts it.
 //
@@ -76,8 +76,8 @@ function nodeNet() {
   };
 }
 
-// The host (live.akuma.sh site/host.mjs) and testnet.mjs as build.sh staged them in the site.
-const { run, EV_CONNECTED, EV_ERROR, EV_EOF, ECONNREFUSED, ECONNRESET, ETIMEDOUT } = await import(pathToFileURL(path.join(path.resolve(opt.site), "host.mjs")).href);
+// The host (live.akuma.sh site/host.js) and testnet.mjs as build.sh staged them in the site.
+const { run, EV_CONNECTED, EV_ERROR, EV_EOF, ECONNREFUSED, ECONNRESET, ETIMEDOUT } = await import(pathToFileURL(path.join(path.resolve(opt.site), "host.js")).href);
 const wasm = readFileSync(path.join(opt.site, "akuma.wasm"));
 const name = opt.sh || opt.shell ? "busybox.elf" : pos.shift() ?? "nettest.elf";
 const argv = opt.sh ? ["/bin/busybox", "sh", "-c", opt.sh] : opt.shell ? ["-sh"] : [name, ...pos];

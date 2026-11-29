@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 // Copyright (c) 2026, Kirill Maksimov
 //
-// Adapted from unkernel's test/kwemu-jit-host.mjs (GPL-2.0-or-later, Pooya Parsa): the same compile / install /
+// Adapted from unkernel's test/kwemu-jit-host.js (GPL-2.0-or-later, Pooya Parsa): the same compile / install /
 // free logic, for a kernel module that exports its own memory and function table. Kept in its own file so the
-// rest of the host (host.mjs) stays BSD-3-Clause.
+// rest of the host (host.js) stays BSD-3-Clause.
 
-/** The host half of kwemu's JIT tier (src/emu/jitcore.zig; the same contract as test/kwemu-jit-host.mjs and
+/** The host half of kwemu's JIT tier (src/emu/jitcore.zig; the same contract as test/kwemu-jit-host.js and
  *  js/core/jit.ts): kwemu hands over a wasm module for a hot block of guest code, the host compiles it against the
  *  kernel's memory and table and installs its `f` into the slot kwemu named, keeping what was there for
  *  kw_host_jit_free. Synchronous, as kw_emu.h requires. A module linked without the JIT never calls it. */

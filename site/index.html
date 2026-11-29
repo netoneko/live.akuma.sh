@@ -37,6 +37,14 @@
   #status[data-state="error"]::before { background: #e77971; box-shadow: 0 0 9px #e7797180; }
   .terminal-wrap { flex: 1; min-height: 0; padding: 16px; }
   #term { width: 100%; height: 100%; }
+  .terminal-wrap { position: relative; }
+  .unsupported { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 24px; background: #0d0f12; }
+  .unsupported[hidden] { display: none; }
+  .unsupported-card { width: min(560px, 100%); padding: 22px 24px; border: 1px solid #493350; background: #1b1420; box-shadow: 0 8px 24px #0009; line-height: 1.6; font-size: 12px; color: #deded8; }
+  .unsupported-card h2 { margin: 0 0 10px; color: #e77971; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+  .unsupported-card p { margin: 0 0 10px; }
+  .unsupported-card code { color: #65f3ed; }
+  .unsupported-card .detail { margin: 12px 0 0; color: #74777c; font-size: 10px; word-break: break-word; }
   .examples { display: flex; align-items: center; gap: 10px; padding-top: 14px; flex-wrap: wrap; }
   .examples-label { margin-right: 3px; color: #85868b; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
   .examples button { padding: 8px 11px; border: 1px solid #36383c; background: #17191c; color: #d5d4ce; font: inherit; font-size: 11px; cursor: pointer; }
@@ -91,7 +99,14 @@
   </div>
   <section class="console" aria-label="Shell terminal">
     <div class="console-bar"><div class="console-title"><span class="console-icon">&gt;_</span><span>root@akuma: ~</span></div><div class="console-meta"><span>aarch64 / alpine</span><span id="status" role="status">loading...</span><details class="network-help" id="network-help" hidden><summary aria-label="Why is networking offline?">ⓘ why?</summary><p>I am not going to run a websocket server on AWS to prove a point.</p></details></div></div>
-    <div class="terminal-wrap"><div id="term"></div></div>
+    <div class="terminal-wrap"><div id="term"></div>
+      <div class="unsupported" id="unsupported" hidden role="alert"><div class="unsupported-card">
+        <h2>This browser can't run Akuma</h2>
+        <p>Akuma runs here as a 64-bit WebAssembly module (<i>memory64</i>). That needs <b>Chrome or Edge 133+</b> or <b>Firefox 134+</b>; Safari does not support it yet.</p>
+        <p>Or run it in your terminal with Node 24+, with real networking:<br><code>curl -fsSL https://live.akuma.sh/run.sh | sh</code></p>
+        <p class="detail" id="unsupported-detail"></p>
+      </div></div>
+    </div>
   </section>
   <div class="examples" aria-label="Example commands">
     <span class="examples-label">Try it</span>
@@ -106,6 +121,43 @@
 <pre id="out"></pre>
 <script src="xterm.js"></script>
 <script src="addon-fit.js"></script>
+<script>
+// Plain script, so these work even when the module below cannot load.
+// The copy button: the Clipboard API where the page is a secure context, else a selected textarea + execCommand.
+document.getElementById("node-copy").addEventListener("click", async (e) => {
+  const text = document.getElementById("node-cmd").textContent;
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(text);
+    ok = true;
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = text;
+    t.style.position = "fixed";
+    t.style.opacity = "0";
+    document.body.appendChild(t);
+    t.select();
+    try { ok = document.execCommand("copy"); } catch {}
+    t.remove();
+  }
+  e.target.textContent = ok ? "copied" : "copy failed";
+  setTimeout(() => (e.target.textContent = "copy"), 1500);
+});
+// Can this engine run a memory64 module? (A module with one 64-bit memory: limits flag 0x04.)
+window.akumaMemory64 = (() => {
+  try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 5, 3, 1, 4, 1])); } catch { return false; }
+})();
+// The panel that replaces the terminal when the kernel cannot start here.
+window.akumaUnsupported = (detail) => {
+  document.getElementById("unsupported").hidden = false;
+  document.getElementById("unsupported-detail").textContent = detail ? `Details: ${detail}` : "";
+  const st = document.getElementById("status");
+  st.textContent = "unsupported browser";
+  st.dataset.state = "error";
+  for (const b of document.querySelectorAll("[data-example]")) b.disabled = true;
+};
+if (typeof WebAssembly !== "object") window.akumaUnsupported("no WebAssembly");
+</script>
 <script type="module">
 // The Akuma kernel (wasm64, with the kwemu AArch64 CPU linked in) boots /bin/sh from rootfs.tar; this page is the
 // terminal's screen and keyboard. Keys go in raw and the kernel's line discipline does the editing and echo.
@@ -113,7 +165,8 @@
 // Network: config.json's "proxy" (a wss://HOST/tcp WebSocket-to-TCP relay; DNS goes to the same host's /dns), or
 // ?net=wss://HOST/tcp, ?net=ws (this origin's /tcp, e.g. scripts/serve.py), or ?net=none. Without a relay the guest has no network (connect fails with ENETUNREACH).
 // ?keys=L1%0AL2 types the lines, one per prompt (for scripted checks).
-import { run, wsNet } from "./host.mjs";
+// Imported dynamically, inside the try below, so a host that fails to load shows the panel instead of nothing.
+let run, wsNet;
 
 const q = new URLSearchParams(location.search);
 const status = document.getElementById("status");
@@ -138,18 +191,6 @@ const examples = {
   script: { command: "printf '#!/bin/sh\\necho Hello from Akuma!\\n' > hello.sh; chmod +x hello.sh; ./hello.sh", run: true, help: "Created and ran hello.sh. Run cat hello.sh to inspect it." },
   dmesg: { command: "dmesg", run: true, help: "The kernel's own log (syslog(2)): Akuma's boot banner, the root file system, syscalls it does not implement yet." },
 };
-// The Node one-liner (run.sh downloads everything from live.akuma.sh).
-const nodeCmd = document.getElementById("node-cmd");
-document.getElementById("node-copy").addEventListener("click", async (e) => {
-  try {
-    await navigator.clipboard.writeText(nodeCmd.textContent);
-    e.target.textContent = "copied";
-  } catch {
-    getSelection().selectAllChildren(nodeCmd);
-    e.target.textContent = "select + copy";
-  }
-  setTimeout(() => (e.target.textContent = "copy"), 1500);
-});
 const exampleButtons = document.querySelectorAll("[data-example]");
 for (const button of exampleButtons) button.addEventListener("click", () => {
   if (!input) return;
@@ -167,6 +208,8 @@ const typeNext = () => {
 
 let code = "running";
 try {
+  if (!window.akumaMemory64) throw Object.assign(new Error("this engine has no WebAssembly memory64"), { unsupported: true });
+  ({ run, wsNet } = await import("./host.js"));
   status.textContent = "downloading kernel and root file system...";
   const [wasm, elf, rootfs] = await Promise.all(["akuma.wasm", "busybox.elf", "rootfs.tar"].map((f) =>
     fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.arrayBuffer(); })));
@@ -207,9 +250,8 @@ try {
 } catch (e) {
   input = null;
   for (const button of exampleButtons) button.disabled = true;
-  term.write(`\r\nhost error: ${(e && e.message) || e}\r\n(this needs WebAssembly memory64: Chrome/Edge 133+, Firefox 134+)\r\n`);
-  status.textContent = "host error";
-  status.dataset.state = "error";
+  term.write(`\r\nhost error: ${(e && e.message) || e}\r\n`);
+  window.akumaUnsupported((e && e.message) || String(e));
   code = "host-error";
 }
 
