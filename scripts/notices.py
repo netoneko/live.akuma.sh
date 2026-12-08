@@ -29,6 +29,7 @@ ap.add_argument("--kernel-source", required=True, help="the kernel's source arch
 ap.add_argument("--alpine", default="3.24")
 ap.add_argument("--cache", default=os.path.expanduser("~/.cache/live.akuma.sh"))
 ap.add_argument("--extra-license", action="append", default=[], help="ID=PATH: a license text taken from a file")
+ap.add_argument("--components", help="TSV of extra rootfs components (name, version, license, source URL, copyright)")
 o = ap.parse_args()
 
 os.makedirs(o.cache, exist_ok=True)
@@ -76,9 +77,15 @@ for p in pkgs:
     ids.update(spdx_ids(p[2]))
 for c in crates:
     ids.update(spdx_ids(c[1].replace("/", " OR ")))
+components = [l.rstrip("\n").split("\t") for l in open(o.components) if l.strip()] if o.components else []
+for c in components:
+    ids.update(i for i in spdx_ids(c[2]) if i not in ("see", "repository"))
 if any(i.startswith("LGPL-3.0") for i in ids):
     ids.add("GPL-3.0-only")
 local = dict(e.split("=", 1) for e in o.extra_license)
+for i, path in local.items():  # texts that are not SPDX ids (a project's own LICENSE file) are copied as named
+    if i not in ids:
+        open(os.path.join(lic_dir, f"{i}.txt"), "wb").write(open(path, "rb").read())
 for i in sorted(ids):
     if i in local:
         text = open(local[i], "rb").read()
@@ -165,6 +172,17 @@ for name, ver, lic, origin, commit in pkgs:
 w("")
 w("Packages whose license is not copyleft link to their recipe only; their upstream source is named in the recipe's")
 w("`source=` line. `ca-certificates-bundle` is MPL-2.0: its source is the aports recipe and Mozilla's NSS certificate data.\n")
+if components:
+    w("## meow.py and its MicroPython (in `rootfs.tar`, `/root/meow.py`)\n")
+    w("Built by `scripts/mkmeow.sh` (MicroPython's unix port, static aarch64 musl, cross-built with zig) and added to the")
+    w("root file system above. MicroPython's own license text: [MicroPython-MIT](licenses/MicroPython-MIT.txt);")
+    w("micropython-lib's: [micropython-lib](licenses/micropython-lib.txt).\n")
+    w("| Component | Version | License | Source | Copyright |")
+    w("| --- | --- | --- | --- | --- |")
+    for name, ver, lic, url, copyright_ in components:
+        w(f"| {name} | {ver} | {lic_links(lic) if lic != 'see repository' else lic} | <{url}> | {copyright_} |")
+    w("")
+    w("Mbed TLS is used under Apache-2.0; nothing GPL-only is linked into the interpreter.\n")
 w("## Licenses\n")
 w(" · ".join(ln(i) for i in sorted(ids)))
 w("")

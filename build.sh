@@ -7,7 +7,8 @@
 #
 #   ./build.sh [all]      everything below, in order
 #   ./build.sh kernel     akuma.wasm, xterm.js (runs unkernel's poc/akuma/build.sh, which takes site/*.js and run-node.mjs from here)
-#   ./build.sh rootfs     rootfs.tar, busybox.elf (scripts/mkrootfs.sh; extra packages: PACKAGES="vim git")
+#   ./build.sh rootfs     rootfs.tar, busybox.elf (scripts/mkrootfs.sh; extra packages: PACKAGES="vim git";
+#                         MEOW=1 adds /root/meow.py with its MicroPython, scripts/mkmeow.sh, MEOW_REF picks the commit)
 #   ./build.sh site       index.html, host.js, jit-host.js, run-node.mjs, run.sh, config.json (PROXY=wss://host/tcp sets the relay the page uses)
 #   ./build.sh notices    NOTICES.md, licenses/, sources/ (needs kernel and rootfs built first)
 #   ./build.sh check      boot public/ in headless Chrome and run a script in the shell
@@ -68,6 +69,12 @@ rootfs() {
 	mkdir -p "$pub"
 	# shellcheck disable=SC2086
 	"$here/scripts/mkrootfs.sh" "$out/rootfs" "$out/rootfs.tar" ${PACKAGES:-}
+	rm -f "$out/rootfs.meow"
+	if [ "${MEOW:-0}" = 1 ]; then
+		"$here/scripts/mkmeow.sh" "$out/meow"
+		tar --format=ustar --owner=0 --group=0 -rf "$out/rootfs.tar" -C "$out/meow/overlay" ./root/meow.py ./usr/bin/micropython
+		touch "$out/rootfs.meow" # notices lists the layer only when the served rootfs has it
+	fi
 	cp "$out/rootfs.tar" "$out/busybox.elf" "$pub/"
 }
 
@@ -83,7 +90,11 @@ site() {
 
 notices() {
 	[ -f "$pub/version.json" ] && [ -f "$out/rootfs.packages" ] || { echo "build kernel and rootfs first" >&2; exit 1; }
-	local src alpine
+	local src alpine meow=()
+	if [ -f "$out/rootfs.meow" ]; then
+		meow=(--components "$out/meow/components.tsv" --extra-license "MicroPython-MIT=$out/meow/micropython-LICENSE.txt"
+			--extra-license "micropython-lib=$out/meow/micropython-lib-LICENSE.txt")
+	fi
 	src=$(grep -o '"source": "[^"]*"' "$pub/version.json" | cut -d'"' -f4)
 	alpine=$(awk -F'\t' '$1 == "alpine-release" { split($2, v, "."); print v[1] "." v[2] }' "$out/rootfs.packages")
 	rm -rf "$pub/licenses" "$pub/sources/alpine"
@@ -92,7 +103,7 @@ notices() {
 		--unkernel "$(grep -o '"unkernel": "[^"]*"' "$pub/version.json" | cut -d'"' -f4)" \
 		--kernel-source "$src" --alpine "${alpine:-3.24}" --cache "$out/notices-cache" \
 		--extra-license "GPL-2.0-or-later=$unkernel/LICENSE" --extra-license "BSD-2-Clause=$akuma/LICENSE" \
-		--extra-license "BSD-3-Clause=$here/LICENSE"
+		--extra-license "BSD-3-Clause=$here/LICENSE" "${meow[@]}"
 	# xterm.js and unkernel's MIT notices verbatim (the MIT text asks for the copyright line itself to travel).
 	cp "$out/xterm.LICENSE" "$pub/licenses/xterm.js-MIT.txt"
 	cp "$unkernel/LICENSE-MIT" "$pub/licenses/unkernel-MIT.txt"
