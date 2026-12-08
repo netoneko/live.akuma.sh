@@ -12,9 +12,9 @@ The page itself (`index.html`, `config.json`) and its build scripts (`scripts/se
 One WebAssembly module, linked from:
 
 - **Akuma** — the kernel (`crates/akuma-kernel-wasm`, `crates/akuma-kernel-wasm-core` and the Akuma crates they use),
-  [BSD-2-Clause](licenses/BSD-2-Clause.txt), Copyright (c) 2026 Kirill Maksimov and Akuma contributors. Commit `2633ec1f7e721d6737e011ead82dacc43c4831bf`, <https://github.com/netoneko/akuma>.
+  [BSD-2-Clause](licenses/BSD-2-Clause.txt), Copyright (c) 2026 Kirill Maksimov and Akuma contributors. Commit `ee66efe09e68d7c8c15f0098dbe5d73f7254a3ba`, <https://github.com/netoneko/akuma>.
 - **kwemu** — the AArch64 CPU emulator from unkernel (`src/`, `include/kw_emu.h`), [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt),
-  Copyright (c) 2026 Pooya Parsa and unkernel contributors. Commit `2d384911d5d4e05940ba8cef37d5d6c902222d06`, <https://github.com/netoneko/unkernel>.
+  Copyright (c) 2026 Pooya Parsa and unkernel contributors. Commit `1c95bdd6d58cd1cb049d5e68fa9d1814546a21cb`, <https://github.com/netoneko/unkernel>.
 - The Rust core library (`core`, `alloc`, `compiler_builtins`), MIT OR Apache-2.0, and these crates:
 
 | Crate | License | Repository |
@@ -27,46 +27,61 @@ One WebAssembly module, linked from:
 | spinning_top v0.2.5 | [MIT](licenses/MIT.txt) OR [Apache-2.0](licenses/Apache-2.0.txt) | https://github.com/rust-osdev/spinning_top |
 
 Because kwemu is GPL-2.0-or-later, the module as a whole is distributed under [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt).
-Its complete corresponding source, with the scripts that build it, is [`sources/akuma-wasm-source-2633ec1f7e72-2d384911d5d4.tar.gz`](sources/akuma-wasm-source-2633ec1f7e72-2d384911d5d4.tar.gz)
+Its complete corresponding source, with the scripts that build it, is [`sources/akuma-wasm-source-ee66efe09e68-1c95bdd6d58c.tar.gz`](sources/akuma-wasm-source-ee66efe09e68-1c95bdd6d58c.tar.gz)
 (Akuma's crates and kwemu at the commits above; `live.akuma.sh/build.sh` is the build).
 
-## The host and terminal (`host.mjs`, `jit-host.mjs`, `xterm.js`, `addon-fit.js`, `xterm.css`)
+## The host and terminal (`host.js`, `jit-host.js`, `xterm.js`, `addon-fit.js`, `xterm.css`)
 
-- `host.mjs` — this repository's `site/host.mjs`, [BSD-3-Clause](licenses/BSD-3-Clause.txt), Copyright (c) 2026 Kirill Maksimov.
-- `jit-host.mjs` — the host half of kwemu's JIT, adapted from unkernel's `test/kwemu-jit-host.mjs`, [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt),
+- `host.js` — this repository's `site/host.js`, [BSD-3-Clause](licenses/BSD-3-Clause.txt), Copyright (c) 2026 Kirill Maksimov.
+- `jit-host.js` — the host half of kwemu's JIT, adapted from unkernel's `test/kwemu-jit-host.js`, [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt),
   Copyright (C) 2026 Pooya Parsa and Kirill Maksimov. Its source is the file itself.
 - xterm.js 5.5.0 and @xterm/addon-fit 0.10.0, [MIT](licenses/xterm.js-MIT.txt), Copyright (c) 2017-2019 The xterm.js authors, <https://github.com/xtermjs/xterm.js>.
 
 ## The root file system (`rootfs.tar`, `busybox.elf`)
 
-Unmodified Alpine Linux 3.24 (aarch64, `main`) packages, installed by `scripts/mkrootfs.sh`; `busybox.elf` is
+Unmodified Alpine Linux 3.25 (aarch64, `main`) packages, installed by `scripts/mkrootfs.sh`; `busybox.elf` is
 `/bin/busybox.static` from `busybox-static`. Each package's build recipe is in Alpine's aports at the commit shown;
 license texts are under `licenses/`.
 
 | Package | Version | License | Built from (aports) | Source served here |
 | --- | --- | --- | --- | --- |
-| alpine-baselayout-data | 3.7.2-r1 | [GPL-2.0-only](licenses/GPL-2.0-only.txt) | [main/alpine-baselayout@60a7585bbab2](https://gitlab.alpinelinux.org/alpine/aports/-/tree/60a7585bbab2fa0f762504eb617dbca90216e31f/main/alpine-baselayout) | [aports-alpine-baselayout-60a7585bbab2.tar.gz](sources/alpine/aports-alpine-baselayout-60a7585bbab2.tar.gz) |
+| alpine-baselayout-data | 3.8.0-r0 | [GPL-2.0-only](licenses/GPL-2.0-only.txt) | [main/alpine-baselayout@5b1304f9d08f](https://gitlab.alpinelinux.org/alpine/aports/-/tree/5b1304f9d08f9bd7f8780f7d0cf47f99518b6a65/main/alpine-baselayout) | [aports-alpine-baselayout-5b1304f9d08f.tar.gz](sources/alpine/aports-alpine-baselayout-5b1304f9d08f.tar.gz) |
 | alpine-keys | 2.6-r0 | [MIT](licenses/MIT.txt) | [main/alpine-keys@b9f23becced4](https://gitlab.alpinelinux.org/alpine/aports/-/tree/b9f23becced4d7b3ccc0fa0f28530243ccd314a0/main/alpine-keys) | — |
-| alpine-release | 3.24.4-r0 | [MIT](licenses/MIT.txt) | [main/alpine-base@105b835acd99](https://gitlab.alpinelinux.org/alpine/aports/-/tree/105b835acd9971b9770fb61f5a1ddcc133c180dc/main/alpine-base) | — |
-| apk-tools-static | 3.0.9-r0 | [GPL-2.0-only](licenses/GPL-2.0-only.txt) | [main/apk-tools@13685e8f2cf1](https://gitlab.alpinelinux.org/alpine/aports/-/tree/13685e8f2cf1c103cbba2fb9efcfcf19f4918df0/main/apk-tools) | [aports-apk-tools-13685e8f2cf1.tar.gz](sources/alpine/aports-apk-tools-13685e8f2cf1.tar.gz), [apk-tools-v3.0.9.tar.gz](sources/alpine/apk-tools-v3.0.9.tar.gz) |
-| brotli-libs | 1.2.1-r0 | [MIT](licenses/MIT.txt) | [main/brotli@831335212799](https://gitlab.alpinelinux.org/alpine/aports/-/tree/8313352127992a9d82e2c2024494f6c38a4dffb4/main/brotli) | — |
-| busybox-static | 1.37.0-r31 | [GPL-2.0-only](licenses/GPL-2.0-only.txt) | [main/busybox@c3ef5d10e6ef](https://gitlab.alpinelinux.org/alpine/aports/-/tree/c3ef5d10e6ef6528852c51f0564963e2f8c1be19/main/busybox) | [aports-busybox-c3ef5d10e6ef.tar.gz](sources/alpine/aports-busybox-c3ef5d10e6ef.tar.gz), [busybox-1.37.0.tar.bz2](sources/alpine/busybox-1.37.0.tar.bz2) |
-| ca-certificates-bundle | 20261020-r0 | [MPL-2.0](licenses/MPL-2.0.txt) AND [MIT](licenses/MIT.txt) | [main/ca-certificates@e78f5987166c](https://gitlab.alpinelinux.org/alpine/aports/-/tree/e78f5987166c6ffbe23f6472e2e8f040298fe2da/main/ca-certificates) | — |
-| c-ares | 1.34.9-r0 | [MIT](licenses/MIT.txt) | [main/c-ares@50f178d7a4c3](https://gitlab.alpinelinux.org/alpine/aports/-/tree/50f178d7a4c30ea44b54b7d4731ab58558c38b14/main/c-ares) | — |
-| curl | 8.23.0-r0 | [curl](licenses/curl.txt) | [main/curl@c65a7b3f6d6b](https://gitlab.alpinelinux.org/alpine/aports/-/tree/c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce/main/curl) | — |
-| libcrypto3 | 3.5.9-r1 | [Apache-2.0](licenses/Apache-2.0.txt) | [main/openssl@0f4c7e8d0f5f](https://gitlab.alpinelinux.org/alpine/aports/-/tree/0f4c7e8d0f5f7cebbdc2156eca4391080b732bf2/main/openssl) | — |
-| libcurl | 8.23.0-r0 | [curl](licenses/curl.txt) | [main/curl@c65a7b3f6d6b](https://gitlab.alpinelinux.org/alpine/aports/-/tree/c65a7b3f6d6bc4b3c0a8a6fff759d8fd05a167ce/main/curl) | — |
+| alpine-release | 3.25.0-r0 | [MIT](licenses/MIT.txt) | [main/alpine-base@9ab452d70bdd](https://gitlab.alpinelinux.org/alpine/aports/-/tree/9ab452d70bdd82da9bb573e02c95d5ef0ba45892/main/alpine-base) | — |
+| apk-tools-static | 3.0.11-r0 | [GPL-2.0-only](licenses/GPL-2.0-only.txt) | [main/apk-tools@2352a603e541](https://gitlab.alpinelinux.org/alpine/aports/-/tree/2352a603e541c6c9f08c6099c8c101178779fb7d/main/apk-tools) | [aports-apk-tools-2352a603e541.tar.gz](sources/alpine/aports-apk-tools-2352a603e541.tar.gz), [apk-tools-v3.0.11.tar.gz](sources/alpine/apk-tools-v3.0.11.tar.gz) |
+| brotli-libs | 1.2.1-r0 | [MIT](licenses/MIT.txt) | [main/brotli@e3aa9d35acbc](https://gitlab.alpinelinux.org/alpine/aports/-/tree/e3aa9d35acbcb4c1f595629ed44299f586ccca59/main/brotli) | — |
+| busybox-static | 1.38.0-r9 | [GPL-2.0-only](licenses/GPL-2.0-only.txt) | [main/busybox@670c4c332e98](https://gitlab.alpinelinux.org/alpine/aports/-/tree/670c4c332e98ff2e88db95867c088c82161d1cf5/main/busybox) | [aports-busybox-670c4c332e98.tar.gz](sources/alpine/aports-busybox-670c4c332e98.tar.gz), [busybox-1.38.0.tar.bz2](sources/alpine/busybox-1.38.0.tar.bz2) |
+| ca-certificates-bundle | 20261020-r0 | [MPL-2.0](licenses/MPL-2.0.txt) AND [MIT](licenses/MIT.txt) | [main/ca-certificates@1c5642bff0a8](https://gitlab.alpinelinux.org/alpine/aports/-/tree/1c5642bff0a86736a8ae3a78f13977867add64ff/main/ca-certificates) | — |
+| c-ares | 1.34.9-r0 | [MIT](licenses/MIT.txt) | [main/c-ares@863067b6a039](https://gitlab.alpinelinux.org/alpine/aports/-/tree/863067b6a03960f8a8c52f4b8f668f71601ea706/main/c-ares) | — |
+| curl | 8.23.0-r0 | [curl](licenses/curl.txt) | [main/curl@b92ab102bb2a](https://gitlab.alpinelinux.org/alpine/aports/-/tree/b92ab102bb2a752ea3f69911889ebd462b801121/main/curl) | — |
+| libcrypto3 | 3.5.10-r0 | [Apache-2.0](licenses/Apache-2.0.txt) | [main/openssl@50ad5d792191](https://gitlab.alpinelinux.org/alpine/aports/-/tree/50ad5d792191f346db948d0ca6614c561e3d3b4b/main/openssl) | — |
+| libcurl | 8.23.0-r0 | [curl](licenses/curl.txt) | [main/curl@b92ab102bb2a](https://gitlab.alpinelinux.org/alpine/aports/-/tree/b92ab102bb2a752ea3f69911889ebd462b801121/main/curl) | — |
 | libidn2 | 2.3.8-r0 | [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt) OR [LGPL-3.0-or-later](licenses/LGPL-3.0-or-later.txt) | [main/libidn2@8240e09aa2fd](https://gitlab.alpinelinux.org/alpine/aports/-/tree/8240e09aa2fdd8f9979b2016be082273965aff0c/main/libidn2) | [aports-libidn2-8240e09aa2fd.tar.gz](sources/alpine/aports-libidn2-8240e09aa2fd.tar.gz), [libidn2-2.3.8.tar.gz](sources/alpine/libidn2-2.3.8.tar.gz) |
 | libpsl | 0.21.5-r3 | [MIT](licenses/MIT.txt) | [main/libpsl@6bd45b53fb31](https://gitlab.alpinelinux.org/alpine/aports/-/tree/6bd45b53fb316dc01bda59f5feaf1e127eb64f22/main/libpsl) | — |
-| libssl3 | 3.5.9-r1 | [Apache-2.0](licenses/Apache-2.0.txt) | [main/openssl@0f4c7e8d0f5f](https://gitlab.alpinelinux.org/alpine/aports/-/tree/0f4c7e8d0f5f7cebbdc2156eca4391080b732bf2/main/openssl) | — |
+| libssl3 | 3.5.10-r0 | [Apache-2.0](licenses/Apache-2.0.txt) | [main/openssl@50ad5d792191](https://gitlab.alpinelinux.org/alpine/aports/-/tree/50ad5d792191f346db948d0ca6614c561e3d3b4b/main/openssl) | — |
 | libunistring | 1.4.2-r0 | [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt) OR [LGPL-3.0-or-later](licenses/LGPL-3.0-or-later.txt) | [main/libunistring@30d9f1934038](https://gitlab.alpinelinux.org/alpine/aports/-/tree/30d9f19340385b2cd16eaf1cc6a9a8b30c4afe1c/main/libunistring) | [aports-libunistring-30d9f1934038.tar.gz](sources/alpine/aports-libunistring-30d9f1934038.tar.gz), [libunistring-1.4.2.tar.xz](sources/alpine/libunistring-1.4.2.tar.xz) |
-| musl | 1.2.6-r3 | [MIT](licenses/MIT.txt) | [main/musl@8f79d39391b4](https://gitlab.alpinelinux.org/alpine/aports/-/tree/8f79d39391b46d6dbf1800fb68b8212a21d5ee2e/main/musl) | — |
-| nghttp2-libs | 1.70.0-r0 | [MIT](licenses/MIT.txt) | [main/nghttp2@d5a34efc88bb](https://gitlab.alpinelinux.org/alpine/aports/-/tree/d5a34efc88bbe8d18737fda28125071c4aef8517/main/nghttp2) | — |
-| zlib | 1.4-r0 | [Zlib](licenses/Zlib.txt) | [main/zlib@bdf501c870a9](https://gitlab.alpinelinux.org/alpine/aports/-/tree/bdf501c870a92a05c097857401f69c48c4810384/main/zlib) | — |
-| zstd-libs | 1.6.0-r1 | [BSD-3-Clause](licenses/BSD-3-Clause.txt) OR [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt) | [main/zstd@8875de0237da](https://gitlab.alpinelinux.org/alpine/aports/-/tree/8875de0237da8c118a74218f07ab60adf722e419/main/zstd) | [aports-zstd-8875de0237da.tar.gz](sources/alpine/aports-zstd-8875de0237da.tar.gz), [zstd-1.6.0.tar.gz](sources/alpine/zstd-1.6.0.tar.gz) |
+| musl | 1.2.6-r7 | [MIT](licenses/MIT.txt) | [main/musl@68e3a21a1aa6](https://gitlab.alpinelinux.org/alpine/aports/-/tree/68e3a21a1aa6cc7d2b493f6dcf2e3489d85bccac/main/musl) | — |
+| nghttp2-libs | 1.71.0-r0 | [MIT](licenses/MIT.txt) | [main/nghttp2@f1de02360edd](https://gitlab.alpinelinux.org/alpine/aports/-/tree/f1de02360edd4c640f0661262a930f4cad6c2c2f/main/nghttp2) | — |
+| zlib | 1.4-r0 | [Zlib](licenses/Zlib.txt) | [main/zlib@b2950bb0ed4b](https://gitlab.alpinelinux.org/alpine/aports/-/tree/b2950bb0ed4be3c96c018350a4d1848316bf211c/main/zlib) | — |
+| zstd-libs | 1.6.0-r1 | [BSD-3-Clause](licenses/BSD-3-Clause.txt) OR [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt) | [main/zstd@feb6f46f38c5](https://gitlab.alpinelinux.org/alpine/aports/-/tree/feb6f46f38c5a25cb9b9cebb594733e9edea6be1/main/zstd) | [aports-zstd-feb6f46f38c5.tar.gz](sources/alpine/aports-zstd-feb6f46f38c5.tar.gz), [zstd-1.6.0.tar.gz](sources/alpine/zstd-1.6.0.tar.gz) |
 
 Packages whose license is not copyleft link to their recipe only; their upstream source is named in the recipe's
 `source=` line. `ca-certificates-bundle` is MPL-2.0: its source is the aports recipe and Mozilla's NSS certificate data.
+
+## meow.py and its MicroPython (in `rootfs.tar`, `/root/meow.py`)
+
+Built by `scripts/mkmeow.sh` (MicroPython's unix port, static aarch64 musl, cross-built with zig) and added to the
+root file system above. MicroPython's own license text: [MicroPython-MIT](licenses/MicroPython-MIT.txt);
+micropython-lib's: [micropython-lib](licenses/micropython-lib.txt).
+
+| Component | Version | License | Source | Copyright |
+| --- | --- | --- | --- | --- |
+| MicroPython (unix port, /root/meow.py/venv-micropython/bin/micropython) | v1.29.0 | [MIT](licenses/MIT.txt) | <https://github.com/micropython/micropython/tree/0fd6c573ea815774668bbb16b8e197c8822368b2> | Copyright (c) 2013-2026 Damien P. George and MicroPython contributors |
+| Mbed TLS (linked into MicroPython) | 0bebf8b | [Apache-2.0](licenses/Apache-2.0.txt) OR [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt) | <https://github.com/Mbed-TLS/mbedtls/tree/0bebf8b> | Copyright The Mbed TLS Contributors |
+| micropython-lib requests, unittest (venv-micropython/lib) | ee4bb8ff139e | [MIT](licenses/MIT.txt) | <https://github.com/micropython/micropython-lib/tree/ee4bb8ff139e24c42b739935fbd8ec7c4d061e02> | Copyright (c) 2013-2026 micropython-lib contributors |
+| meow.py (/root/meow.py) | 1921ad502db8 | [BSD-2-Clause](licenses/BSD-2-Clause.txt) | <https://github.com/netoneko/meow.py/tree/1921ad502db8fa97d411ee790d991fe6da75b385> | Copyright (c) 2026 Kirill Maksimov |
+
+Mbed TLS is used under Apache-2.0; nothing GPL-only is linked into the interpreter.
 
 ## Licenses
 
