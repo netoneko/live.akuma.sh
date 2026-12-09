@@ -12,7 +12,7 @@ The page itself (`index.html`, `config.json`) and its build scripts (`scripts/se
 One WebAssembly module, linked from:
 
 - **Akuma** — the kernel (`crates/akuma-kernel-wasm`, `crates/akuma-kernel-wasm-core` and the Akuma crates they use),
-  [BSD-2-Clause](licenses/BSD-2-Clause.txt), Copyright (c) 2026 Kirill Maksimov and Akuma contributors. Commit `ee66efe09e68d7c8c15f0098dbe5d73f7254a3ba`, <https://github.com/netoneko/akuma>.
+  [BSD-2-Clause](licenses/BSD-2-Clause.txt), Copyright (c) 2026 Kirill Maksimov and Akuma contributors. Commit `098e8fb6e2a8590c3d3dc6bb9a4bb42e8043292e`, <https://github.com/netoneko/akuma>.
 - **kwemu** — the AArch64 CPU emulator from unkernel (`src/`, `include/kw_emu.h`), [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt),
   Copyright (c) 2026 Pooya Parsa and unkernel contributors. Commit `1c95bdd6d58cd1cb049d5e68fa9d1814546a21cb`, <https://github.com/netoneko/unkernel>.
 - The Rust core library (`core`, `alloc`, `compiler_builtins`), MIT OR Apache-2.0, and these crates:
@@ -27,7 +27,7 @@ One WebAssembly module, linked from:
 | spinning_top v0.2.5 | [MIT](licenses/MIT.txt) OR [Apache-2.0](licenses/Apache-2.0.txt) | https://github.com/rust-osdev/spinning_top |
 
 Because kwemu is GPL-2.0-or-later, the module as a whole is distributed under [GPL-2.0-or-later](licenses/GPL-2.0-or-later.txt).
-Its complete corresponding source, with the scripts that build it, is [`sources/akuma-wasm-source-ee66efe09e68-1c95bdd6d58c.tar.gz`](sources/akuma-wasm-source-ee66efe09e68-1c95bdd6d58c.tar.gz)
+Its complete corresponding source, with the scripts that build it, is [`sources/akuma-wasm-source-098e8fb6e2a8-1c95bdd6d58c.tar.gz`](sources/akuma-wasm-source-098e8fb6e2a8-1c95bdd6d58c.tar.gz)
 (Akuma's crates and kwemu at the commits above; `live.akuma.sh/build.sh` is the build).
 
 ## The host and terminal (`host.js`, `jit-host.js`, `xterm.js`, `addon-fit.js`, `xterm.css`)

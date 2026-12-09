@@ -1,6 +1,6 @@
 {
-  "akuma": "ee66efe09e68d7c8c15f0098dbe5d73f7254a3ba",
+  "akuma": "098e8fb6e2a8590c3d3dc6bb9a4bb42e8043292e",
   "unkernel": "1c95bdd6d58cd1cb049d5e68fa9d1814546a21cb",
-  "built": "2026-12-08T21:35:45Z",
-  "source": "sources/akuma-wasm-source-ee66efe09e68-1c95bdd6d58c.tar.gz"
+  "built": "2026-12-09T02:11:30Z",
+  "source": "sources/akuma-wasm-source-098e8fb6e2a8-1c95bdd6d58c.tar.gz"
 }
