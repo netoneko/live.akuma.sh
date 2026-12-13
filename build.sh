@@ -8,7 +8,8 @@
 #   ./build.sh [all]      everything below, in order
 #   ./build.sh kernel     akuma.wasm, xterm.js (runs unkernel's poc/akuma/build.sh, which takes site/*.js and run-node.mjs from here)
 #   ./build.sh rootfs     rootfs.tar, busybox.elf (scripts/mkrootfs.sh; extra packages: PACKAGES="vim git";
-#                         MEOW=1 adds /root/meow.py with its MicroPython, scripts/mkmeow.sh, MEOW_REF picks the commit)
+#                         MEOW=1 adds /root/meow.py with its MicroPython, scripts/mkmeow.sh, MEOW_REF picks the commit;
+#                         TCC=1 adds Alpine's tcc, tcc-libs-static and musl-dev (community) and /root/hello.c)
 #   ./build.sh site       index.html, host.js, jit-host.js, run-node.mjs, run.sh, config.json (PROXY=wss://host/tcp sets the relay the page uses)
 #   ./build.sh notices    NOTICES.md, licenses/, sources/ (needs kernel and rootfs built first)
 #   ./build.sh check      boot public/ in headless Chrome and run a script in the shell
@@ -67,8 +68,17 @@ kernel() {
 
 rootfs() {
 	mkdir -p "$pub"
+	local tcc=() community=${COMMUNITY:-0}
+	# TCC=1: Alpine's TinyCC with musl's headers and static libc (community), and /root/hello.c to try it on.
+	if [ "${TCC:-0}" = 1 ]; then tcc=(tcc tcc-libs-static musl-dev) community=1; fi
 	# shellcheck disable=SC2086
-	"$here/scripts/mkrootfs.sh" "$out/rootfs" "$out/rootfs.tar" ${PACKAGES:-}
+	COMMUNITY=$community "$here/scripts/mkrootfs.sh" "$out/rootfs" "$out/rootfs.tar" ${PACKAGES:-} "${tcc[@]}"
+	if [ "${TCC:-0}" = 1 ]; then
+		mkdir -p "$out/tcc/root"
+		printf '#include <stdio.h>\n\nint main(void) {\n    puts("Hello from C, compiled on Akuma!");\n    return 0;\n}\n' \
+			>"$out/tcc/root/hello.c"
+		tar --format=ustar --owner=0 --group=0 --numeric-owner -rf "$out/rootfs.tar" -C "$out/tcc" ./root/hello.c
+	fi
 	rm -f "$out/rootfs.meow"
 	if [ "${MEOW:-0}" = 1 ]; then
 		"$here/scripts/mkmeow.sh" "$out/meow"
@@ -123,8 +133,12 @@ check() {
 	[ "$got" = 3 ] || { echo "check: the shell exited $got (want 3)" >&2; exit 1; }
 }
 
-case "${1:-all}" in
-all) kernel; rootfs; site; notices; du -sh "$pub" ;;
-kernel | rootfs | site | notices | check) "$1" ;;
-*) sed -n 4,17p "$0" >&2; exit 2 ;;
-esac
+# Each step named, in the order given (`./build.sh rootfs notices`); none means all.
+[ $# -gt 0 ] || set -- all
+for step in "$@"; do
+	case "$step" in
+	all) kernel; rootfs; site; notices; du -sh "$pub" ;;
+	kernel | rootfs | site | notices | check) "$step" ;;
+	*) sed -n 4,17p "$0" >&2; exit 2 ;;
+	esac
+done

@@ -9,7 +9,8 @@
 #
 # PACKAGE... are added to the default set (busybox-static apk-tools-static curl ca-certificates-bundle alpine-keys
 # alpine-baselayout-data alpine-release). Environment: ALPINE (default latest-stable), MIRROR (default
-# https://dl-cdn.alpinelinux.org/alpine), CACHE (downloads, default STAGE_DIR.cache).
+# https://dl-cdn.alpinelinux.org/alpine), CACHE (downloads, default STAGE_DIR.cache), COMMUNITY=1 (also Alpine's
+# community repository, for the build and in the guest's /etc/apk/repositories: tcc is there).
 #
 # Side outputs, next to OUT.tar: OUT.packages (name version license origin commit, one per line: what NOTICES is built
 # from) and the static busybox the page starts as init (busybox.elf).
@@ -44,6 +45,7 @@ rm -rf "$stage"
 mkdir -p "$stage/etc/apk"
 cp -r "$cache/keys" "$stage/etc/apk/keys"
 echo "$repo" >"$stage/etc/apk/repositories"
+[ "${COMMUNITY:-0}" = 1 ] && echo "$mirror/$alpine/community" >>"$stage/etc/apk/repositories"
 # Package scripts would run aarch64 binaries on this machine; what they would have done is below instead.
 "$cache/apk.host" --arch aarch64 --root "$stage" --repositories-file "$stage/etc/apk/repositories" \
 	--cache-dir "$cache/apk" --initdb --usermode --update-cache --no-scripts --quiet \
@@ -71,6 +73,12 @@ Alpine userspace on kwemu, an AArch64 CPU emulator compiled to WebAssembly.
   dmesg             what the kernel has been saying
   uname -a          which kernel this is (not Linux)
   apk add <pkg>     install from Alpine (needs the network)
+EOF
+[ -x "$stage/usr/bin/tcc" ] && cat >>"$stage/etc/motd" <<'EOF'
+  tcc hello.c && ./a.out
+                    compile and run C with TinyCC (~/hello.c)
+EOF
+cat >>"$stage/etc/motd" <<'EOF'
 
 This experiment was inspired by unkernel.dev by Pooya Parsa.
 Read more about Akuma here: https://akuma.sh

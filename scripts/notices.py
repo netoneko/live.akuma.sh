@@ -14,7 +14,8 @@ The kernel's own corresponding source (sources/akuma-wasm-*.tar.gz) is made by b
 import argparse, io, os, re, sys, tarfile, urllib.error, urllib.request
 
 SPDX = "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/{}.txt"
-APORTS = "https://gitlab.alpinelinux.org/alpine/aports/-/archive/{c}/aports.tar.gz?path=main/{o}"
+APORTS = "https://gitlab.alpinelinux.org/alpine/aports/-/archive/{c}/aports.tar.gz?path={r}/{o}"
+REPOS = ("main", "community")  # an origin is in one of them; the installed db does not say which
 DISTFILES = "https://distfiles.alpinelinux.org/distfiles/v{v}/{f}"
 
 ap = argparse.ArgumentParser()
@@ -97,13 +98,19 @@ for i in sorted(ids):
 
 # Corresponding source for the copyleft packages: aports at the build's commit, plus the upstream tarballs.
 copyleft = {}
+repo_of = {}  # origin -> the aports repository its recipe was found in (main unless a fetch said otherwise)
 for name, ver, lic, origin, commit in pkgs:
     if "GPL" not in lic or origin in copyleft:
         continue
     files = []
-    aports = fetch(APORTS.format(c=commit, o=origin), f"aports-{origin}-{commit}.tar.gz")
+    aports = None
+    for repo in REPOS:
+        aports = fetch(APORTS.format(c=commit, r=repo, o=origin), f"aports-{repo}-{origin}-{commit}.tar.gz")
+        if aports is not None:
+            repo_of[origin] = repo
+            break
     if aports is None:
-        sys.exit(f"aports {origin}@{commit}: not found")
+        sys.exit(f"aports {origin}@{commit}: not found in {', '.join(REPOS)}")
     fn = f"aports-{origin}-{commit[:12]}.tar.gz"
     open(os.path.join(src_dir, fn), "wb").write(aports)
     files.append(fn)
@@ -111,12 +118,15 @@ for name, ver, lic, origin, commit in pkgs:
     apkbuild = ""
     with tarfile.open(fileobj=io.BytesIO(aports)) as t:
         for m in t.getmembers():
-            if m.name.endswith(f"main/{origin}/APKBUILD"):
+            if m.name.endswith(f"{repo_of[origin]}/{origin}/APKBUILD"):
                 apkbuild = t.extractfile(m).read().decode()
     pkgver = re.search(r"^pkgver=(\S+)", apkbuild, re.M).group(1)
     m = re.search(r'^source="([^"]*)"', apkbuild, re.M | re.S)
     for ent in (m.group(1).split() if m else []):
         ent = ent.replace("${pkgver}", pkgver).replace("$pkgver", pkgver).replace("${pkgname}", origin).replace("$pkgname", origin)
+        # The recipe's own one-word helpers (`_commit=...`, tcc's snapshot URL names one).
+        for var, val in re.findall(r"^(_\w+)=([^\s$\"'`]+)$", apkbuild, re.M):
+            ent = ent.replace("${%s}" % var, val).replace("$" + var, val)
         if "://" not in ent or "$" in ent:
             continue
         local_name, _, url = ent.partition("::") if "::" in ent else (ent.rsplit("/", 1)[-1], "", ent)
@@ -161,14 +171,15 @@ w(f"- `jit-host.js` — the host half of kwemu's JIT, adapted from unkernel's `t
 w(f"  Copyright (C) 2026 Pooya Parsa and Kirill Maksimov. Its source is the file itself.")
 w(f"- xterm.js 5.5.0 and @xterm/addon-fit 0.10.0, [MIT](licenses/xterm.js-MIT.txt), Copyright (c) 2017-2019 The xterm.js authors, <https://github.com/xtermjs/xterm.js>.\n")
 w("## The root file system (`rootfs.tar`, `busybox.elf`)\n")
-w(f"Unmodified Alpine Linux {o.alpine} (aarch64, `main`) packages, installed by `scripts/mkrootfs.sh`; `busybox.elf` is")
+w(f"Unmodified Alpine Linux {o.alpine} (aarch64, `main`{' and `community`' if 'community' in repo_of.values() else ''}) packages, installed by `scripts/mkrootfs.sh`; `busybox.elf` is")
 w("`/bin/busybox.static` from `busybox-static`. Each package's build recipe is in Alpine's aports at the commit shown;")
 w("license texts are under `licenses/`.\n")
 w("| Package | Version | License | Built from (aports) | Source served here |")
 w("| --- | --- | --- | --- | --- |")
 for name, ver, lic, origin, commit in pkgs:
     src = ", ".join(f"[{f}](sources/alpine/{f})" if not f.startswith("(") else f for f in copyleft.get(origin, [])) or "—"
-    w(f"| {name} | {ver} | {lic_links(lic)} | [main/{origin}@{commit[:12]}](https://gitlab.alpinelinux.org/alpine/aports/-/tree/{commit}/main/{origin}) | {src} |")
+    r = repo_of.get(origin, "main")
+    w(f"| {name} | {ver} | {lic_links(lic)} | [{r}/{origin}@{commit[:12]}](https://gitlab.alpinelinux.org/alpine/aports/-/tree/{commit}/{r}/{origin}) | {src} |")
 w("")
 w("Packages whose license is not copyleft link to their recipe only; their upstream source is named in the recipe's")
 w("`source=` line. `ca-certificates-bundle` is MPL-2.0: its source is the aports recipe and Mozilla's NSS certificate data.\n")

@@ -36,6 +36,7 @@ the page is an xterm.js terminal on the kernel's console.
 scripts/serve.py           # serve public/ on http://127.0.0.1:8765/ with the relay at /tcp, /dns
 PROXY=wss://relay.example/tcp ./build.sh site    # point the page at a TCP relay
 PACKAGES="vim git" ./build.sh rootfs notices     # more packages in the root
+MEOW=1 TCC=1 ./build.sh rootfs notices          # what is served: meow.py + MicroPython, TinyCC + ~/hello.c
 ```
 
 Needs the Akuma checkout at `../akuma` (a branch with `crates/akuma-kernel-wasm`) and unkernel at `../unkernel`
