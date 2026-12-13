@@ -110,10 +110,12 @@
   </section>
   <div class="examples" aria-label="Example commands">
     <span class="examples-label">Try it</span>
-    <button type="button" data-example="edit" disabled>01 / Edit a file</button>
-    <button type="button" data-example="system" disabled>02 / System &amp; packages</button>
-    <button type="button" data-example="script" disabled>03 / Run a script</button>
-    <button type="button" data-example="dmesg" disabled>04 / Kernel log</button>
+    <button type="button" data-example="edit" disabled>01 / vi</button>
+    <button type="button" data-example="system" disabled>02 / uname</button>
+    <button type="button" data-example="dmesg" disabled>03 / dmesg</button>
+    <button type="button" data-example="script" disabled>04 / run shell</button>
+    <button type="button" data-example="c" disabled>05 / compile c</button>
+    <button type="button" data-example="python" disabled>06 / run python</button>
   </div>
   <p class="example-help" id="example-help" aria-live="polite">Choose an example at an empty shell prompt. Commands run immediately, except the vi example.</p>
   <div class="footer"><span>© 2026 Kirill Maksimov · <a href="NOTICES.md">Licenses &amp; attribution</a></span><span>Inspired by <a href="https://unkernel.dev/">unkernel.dev</a> by Pooya Parsa</span></div>
@@ -189,6 +191,8 @@ const examples = {
   edit: { command: "vi hello.txt", help: "Press Enter to open vi. Press i to write, then Esc and :wq to save and quit. Run cat hello.txt to see your file." },
   system: { command: "uname -a; echo '--- installed packages ---'; apk --no-network info", run: true, help: "Showing kernel information and installed packages without network access." },
   script: { command: "printf '#!/bin/sh\\necho Hello from Akuma!\\n' > hello.sh; chmod +x hello.sh; ./hello.sh", run: true, help: "Created and ran hello.sh. Run cat hello.sh to inspect it." },
+  c: { command: "printf '#include <stdio.h>\\nint main(void) { puts(\"Hello from C!\"); return 0; }\\n' > demo.c && tcc demo.c -o demo && ./demo", run: true, help: "Created demo.c, compiled it with TinyCC, and ran the resulting program." },
+  python: { command: "printf 'import sys\\nprint(sys.version)\\n' > demo.py && micropython demo.py", run: true, help: "Created demo.py and ran it with MicroPython. Run cat demo.py to inspect it." },
   dmesg: { command: "dmesg", run: true, help: "The kernel's own log (syslog(2)): Akuma's boot banner, the root file system, syscalls it does not implement yet." },
 };
 const exampleButtons = document.querySelectorAll("[data-example]");
