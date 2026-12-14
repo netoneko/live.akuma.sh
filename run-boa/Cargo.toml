@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# STAGE(akuma): a test runner for the Boa WebAssembly work (Boa in place of Node for run-node.mjs).
+# AI-generated (Claude Opus 5.5, Anthropic).
+[package]
+name = "run-boa"
+version = "0.1.0"
+edition = "2024"
+license = "BSD-3-Clause"
+publish = false
+
+[dependencies]
+boa_engine = { path = "../../boa/core/engine" }
+boa_gc = { path = "../../boa/core/gc" }
+boa_runtime = { path = "../../boa/core/runtime", default-features = false }
+boa_webassembly = { path = "../../boa/core/webassembly" }
+wasmtime = { version = "48", default-features = false }
+
+[features]
+default = ["winch"]
+pulley = ["boa_webassembly/pulley"]
+winch = ["boa_webassembly/winch"]
+
+[profile.release]
+debug = "line-tables-only"
+
+[workspace]
