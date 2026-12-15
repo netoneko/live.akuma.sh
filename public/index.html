@@ -214,9 +214,43 @@ let code = "running";
 try {
   if (!window.akumaMemory64) throw Object.assign(new Error("this engine has no WebAssembly memory64"), { unsupported: true });
   ({ run, wsNet } = await import("./host.js"));
+  // Progress: bytes received over the sum of the Content-Lengths. A compressed response's length is not what its reader
+  // yields, so such a file counts what it has received instead; without a readable body it shows nothing until done.
+  const files = ["akuma.wasm", "busybox.elf", "rootfs.tar"].map((name) => ({ name, got: 0, size: 0 }));
+  const mb = (n) => (n / 1e6).toFixed(1);
+  const progress = () => {
+    const got = files.reduce((a, f) => a + f.got, 0);
+    const size = files.reduce((a, f) => a + Math.max(f.size, f.got), 0);
+    status.textContent = `downloading kernel and root file system... ${mb(got)} / ${mb(size)} MB`;
+  };
+  const download = async (f) => {
+    const r = await fetch(f.name);
+    if (!r.ok) throw new Error(`${f.name}: HTTP ${r.status}`);
+    const length = r.headers.get("content-encoding") ? 0 : Number(r.headers.get("content-length")) || 0;
+    f.size = length;
+    progress();
+    if (!r.body || !r.body.getReader) {
+      const buf = await r.arrayBuffer();
+      f.got = buf.byteLength;
+      progress();
+      return buf;
+    }
+    const reader = r.body.getReader();
+    const chunks = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      f.got += value.byteLength;
+      progress();
+    }
+    const out = new Uint8Array(f.got);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.byteLength; }
+    return out.buffer;
+  };
   status.textContent = "downloading kernel and root file system...";
-  const [wasm, elf, rootfs] = await Promise.all(["akuma.wasm", "busybox.elf", "rootfs.tar"].map((f) =>
-    fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.arrayBuffer(); })));
+  const [wasm, elf, rootfs] = await Promise.all(files.map(download));
   const net = netArg.startsWith("ws") ? wsNet({ proxy: netArg }) : null;
   status.textContent = net ? "running · relay enabled" : "running · offline";
   status.dataset.state = "running";
