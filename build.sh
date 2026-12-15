@@ -9,7 +9,8 @@
 #   ./build.sh kernel     akuma.wasm, xterm.js (runs unkernel's poc/akuma/build.sh, which takes site/*.js and run-node.mjs from here)
 #   ./build.sh rootfs     rootfs.tar, busybox.elf (scripts/mkrootfs.sh; extra packages: PACKAGES="vim git";
 #                         MEOW=1 adds /root/meow.py with its MicroPython, scripts/mkmeow.sh, MEOW_REF picks the commit;
-#                         TCC=1 adds Alpine's tcc, tcc-libs-static and musl-dev (community) and /root/hello.c)
+#                         TCC=1 adds Alpine's tcc, tcc-libs-static and musl-dev (community) and /root/hello.c;
+#                         also rootfs.tar.gz, which nginx serves compressed and the page downloads)
 #   ./build.sh site       index.html, host.js, jit-host.js, run-node.mjs, run.sh, config.json (PROXY=wss://host/tcp sets the relay the page uses)
 #   ./build.sh notices    NOTICES.md, licenses/, sources/ (needs kernel and rootfs built first)
 #   ./build.sh check      boot public/ in headless Chrome and run a script in the shell
@@ -85,7 +86,10 @@ rootfs() {
 		tar --format=ustar --owner=0 --group=0 -rf "$out/rootfs.tar" -C "$out/meow/overlay" ./root/meow.py ./usr/bin/micropython
 		touch "$out/rootfs.meow" # notices lists the layer only when the served rootfs has it
 	fi
-	cp "$out/rootfs.tar" "$out/busybox.elf" "$pub/"
+	# The page fetches rootfs.tar.gz and inflates it in the browser (a third of the bytes); rootfs.tar stays for
+	# run-node.mjs and browsers without DecompressionStream.
+	gzip -9n <"$out/rootfs.tar" >"$out/rootfs.tar.gz"
+	cp "$out/rootfs.tar" "$out/rootfs.tar.gz" "$out/busybox.elf" "$pub/"
 }
 
 site() {

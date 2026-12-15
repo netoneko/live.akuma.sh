@@ -192,7 +192,7 @@ const examples = {
   system: { command: "uname -a; echo '--- installed packages ---'; apk --no-network info", run: true, help: "Showing kernel information and installed packages without network access." },
   script: { command: "printf '#!/bin/sh\\necho Hello from Akuma!\\n' > hello.sh; chmod +x hello.sh; ./hello.sh", run: true, help: "Created and ran hello.sh. Run cat hello.sh to inspect it." },
   c: { command: "printf '#include <stdio.h>\\nint main(void) { puts(\"Hello from C!\"); return 0; }\\n' > demo.c && tcc demo.c -o demo && ./demo", run: true, help: "Created demo.c, compiled it with TinyCC, and ran the resulting program." },
-  python: { command: "printf 'import sys\\nprint(sys.version)\\n' > demo.py && micropython demo.py", run: true, help: "Created demo.py and ran it with MicroPython. Run cat demo.py to inspect it." },
+  python: { command: "printf 'import sys\\nprint(sys.version)\\n' > demo.py && rustpython demo.py", run: true, help: "Created demo.py and ran it with RustPython, a Python written in Rust. Run cat demo.py to inspect it; micropython demo.py runs it with MicroPython." },
   dmesg: { command: "dmesg", run: true, help: "The kernel's own log (syslog(2)): Akuma's boot banner, the root file system, syscalls it does not implement yet." },
 };
 const exampleButtons = document.querySelectorAll("[data-example]");
@@ -214,9 +214,56 @@ let code = "running";
 try {
   if (!window.akumaMemory64) throw Object.assign(new Error("this engine has no WebAssembly memory64"), { unsupported: true });
   ({ run, wsNet } = await import("./host.js"));
+  // Progress: bytes received over the sum of the Content-Lengths. A response the server compressed on the fly
+  // (akuma.wasm) has no length that matches what its reader yields, so it counts what it has received instead. The
+  // root comes as rootfs.tar.gz, a third of rootfs.tar's bytes, inflated here; a browser without DecompressionStream,
+  // or a site without the .gz, gets rootfs.tar.
+  const gz = typeof DecompressionStream === "function";
+  const files = ["akuma.wasm", "busybox.elf", gz ? "rootfs.tar.gz" : "rootfs.tar"].map((name) => ({ name, got: 0, size: 0 }));
+  const mb = (n) => (n / 1e6).toFixed(1);
+  const progress = () => {
+    const got = files.reduce((a, f) => a + f.got, 0);
+    const size = files.reduce((a, f) => a + Math.max(f.size, f.got), 0);
+    status.textContent = `downloading kernel and root file system... ${mb(got)} / ${mb(size)} MB`;
+  };
+  const download = async (f) => {
+    const r = await fetch(f.name);
+    if (!r.ok) throw new Error(`${f.name}: HTTP ${r.status}`);
+    f.size = r.headers.get("content-encoding") ? 0 : Number(r.headers.get("content-length")) || 0;
+    progress();
+    if (!r.body || !r.body.getReader) {
+      const buf = await r.arrayBuffer();
+      f.got = buf.byteLength;
+      progress();
+      return buf;
+    }
+    const reader = r.body.getReader();
+    const chunks = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      chunks.push(value);
+      f.got += value.byteLength;
+      progress();
+    }
+    const out = new Uint8Array(f.got);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.byteLength; }
+    return out.buffer;
+  };
+  const root = async (f) => {
+    if (f.name === "rootfs.tar") return download(f);
+    try {
+      const packed = await download(f);
+      return await new Response(new Response(packed).body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    } catch (e) {
+      console.warn(`${f.name}: ${e.message}; fetching rootfs.tar`);
+      Object.assign(f, { name: "rootfs.tar", got: 0, size: 0 });
+      return download(f);
+    }
+  };
   status.textContent = "downloading kernel and root file system...";
-  const [wasm, elf, rootfs] = await Promise.all(["akuma.wasm", "busybox.elf", "rootfs.tar"].map((f) =>
-    fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`); return r.arrayBuffer(); })));
+  const [wasm, elf, rootfs] = await Promise.all([download(files[0]), download(files[1]), root(files[2])]);
   const net = netArg.startsWith("ws") ? wsNet({ proxy: netArg }) : null;
   status.textContent = net ? "running · relay enabled" : "running · offline";
   status.dataset.state = "running";
